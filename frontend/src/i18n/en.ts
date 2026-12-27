@@ -235,6 +235,7 @@ export const en = {
   'progress.elapsed': 'Elapsed',
   'composer.placeholder': 'Message Crystal Code. Enter to send, Shift+Enter for a new line, Up for history.',
   'composer.placeholder.busy': 'Crystal Code is working. Your message waits in the queue.',
+  'composer.placeholder.compact': 'Message Crystal Code.',
   'composer.readonly': 'This token can only observe. Sending needs the operate scope.',
   'composer.send': 'Send',
   'composer.recovered': 'Drafts to restore',

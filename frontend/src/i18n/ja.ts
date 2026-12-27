@@ -236,6 +236,7 @@ export const ja: Record<MessageKey, string> = {
   'progress.elapsed': '経過時間',
   'composer.placeholder': 'Crystal Code にメッセージを入力。Enter で送信、Shift+Enter で改行、上キーで履歴。',
   'composer.placeholder.busy': 'Crystal Code が処理中です。メッセージはキューで待機します。',
+  'composer.placeholder.compact': 'Crystal Code にメッセージを入力。',
   'composer.readonly': 'このトークンは閲覧のみ可能です。送信には operate 権限が必要です。',
   'composer.send': '送信',
   'composer.recovered': '復元できる下書き',

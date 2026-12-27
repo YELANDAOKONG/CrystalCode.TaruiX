@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { Spinner } from '@/components/ui/spinner'
 import { useBusy } from '@/composables/busy'
@@ -419,6 +420,14 @@ const pickMode = (value: string) => void server.setMode('set', value)
 const pickApproval = (value: string) => void server.send(`/approval ${value}`)
 const pickThinking = (value: string) => void server.send(`/thinking ${value}`)
 
+// The full keyboard hint wraps to two lines on narrow windows, which overflows
+// the one-line textarea, so narrow screens only carry the short form.
+const wide = useMediaQuery('(min-width: 768px)')
+const placeholder = computed(() => {
+  if (busy.value) return t('composer.placeholder.busy')
+  return wide.value ? t('composer.placeholder') : t('composer.placeholder.compact')
+})
+
 const mode = computed(() => modeLabel(model.chrome?.mode ?? ''))
 
 // The choices come from the server's own command list, so a custom mode or a
@@ -520,7 +529,7 @@ const currentThinking = computed(() => currentByLabel(thinkingOptions.value, thi
           v-model="text"
           rows="1"
           :disabled="blocked"
-          :placeholder="busy ? t('composer.placeholder.busy') : t('composer.placeholder')"
+          :placeholder="placeholder"
           :aria-label="t('composer.placeholder')"
           role="combobox"
           aria-haspopup="listbox"

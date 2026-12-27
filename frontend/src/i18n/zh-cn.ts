@@ -236,6 +236,7 @@ export const zhCn: Record<MessageKey, string> = {
   'progress.elapsed': '已用时',
   'composer.placeholder': '给 Crystal Code 发消息。Enter 发送，Shift+Enter 换行，上方向键翻历史。',
   'composer.placeholder.busy': 'Crystal Code 正在处理。你的消息会进入队列。',
+  'composer.placeholder.compact': '给 Crystal Code 发消息。',
   'composer.readonly': '此令牌只能观察。发送需要 operate 权限。',
   'composer.send': '发送',
   'composer.recovered': '待恢复的草稿',

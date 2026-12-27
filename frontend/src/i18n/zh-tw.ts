@@ -236,6 +236,7 @@ export const zhTw: Record<MessageKey, string> = {
   'progress.elapsed': '已用時',
   'composer.placeholder': '傳訊息給 Crystal Code。Enter 傳送，Shift+Enter 換行，上方向鍵翻歷史。',
   'composer.placeholder.busy': 'Crystal Code 正在處理。你的訊息會進入佇列。',
+  'composer.placeholder.compact': '傳訊息給 Crystal Code。',
   'composer.readonly': '此權杖只能觀察。傳送需要 operate 權限。',
   'composer.send': '傳送',
   'composer.recovered': '待還原的草稿',
