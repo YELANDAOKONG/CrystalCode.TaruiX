@@ -2,6 +2,7 @@
 import { cn } from 'cn'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { Ellipsis, LockKeyhole, Search } from '@lucide/vue'
+import { sessionPageSize, usePage } from '@/composables/history'
 import { server } from '@/app/server'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -65,7 +66,12 @@ const counts = computed(() => {
   return result
 })
 const activeFilter = computed(() => classified.value ? filter.value : 'any')
-const hasMatches = computed(() => counts.value.has(activeFilter.value) && matches.value.length > 0)
+const filtered = computed(() => activeFilter.value === 'any' ? matches.value
+  : matches.value.filter(item => categoryOf(item) === activeFilter.value))
+const page = usePage(filtered, sessionPageSize)
+const visible = computed(() => server.workspace.value ? page.visible.value : filtered.value)
+const hasMatches = computed(() => filtered.value.length > 0)
+watch([activeFilter, search], page.reset)
 const label = (group: SessionCategory | 'any' | null) => group ? t(`catalog.sessions.${group}`) : ''
 const title = (item: SessionSummary) => item.topic || item.preview || t('catalog.sessions.untitled')
 
@@ -106,8 +112,8 @@ async function move(item: SessionSummary, category: SessionCategory | null) {
     <p v-if="!hasMatches" class="text-muted-foreground py-6 text-center text-sm" role="status">{{ t('catalog.sessions.noMatch') }}</p>
     <!-- The catalog scrolls its tab panel. Only the bounded resume dialog needs a separate scroll area. -->
     <ul v-show="hasMatches" class="divide-y" :class="scrollList && 'min-h-0 overflow-y-auto overscroll-contain'">
-      <li v-for="item in matches" :key="item.id"
-        v-show="activeFilter === 'any' || categoryOf(item) === activeFilter" class="flex items-start gap-2 py-3">
+      <li v-for="item in visible" :key="item.id"
+        class="flex items-start gap-2 py-3">
         <div class="min-w-0 flex-1 space-y-1">
           <p class="line-clamp-2 text-sm font-medium break-words">{{ title(item) }}</p>
           <p v-if="item.topic && item.preview" class="text-muted-foreground line-clamp-1 text-xs break-words">{{ item.preview }}</p>
@@ -136,6 +142,11 @@ async function move(item: SessionSummary, category: SessionCategory | null) {
             <Ellipsis v-else class="size-4" />
           </button>
         </div>
+      </li>
+      <li v-if="server.workspace.value && page.remaining.value" class="pt-2">
+        <Button variant="ghost" class="w-full" @click="page.more">
+          {{ t('desktop.moreSessions', { count: page.remaining.value }) }}
+        </Button>
       </li>
     </ul>
     <!-- Share one menu across the list, anchored to the invoking button. -->

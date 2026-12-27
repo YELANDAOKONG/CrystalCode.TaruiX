@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { provideSessionNavigation } from '@/composables/session-navigation'
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogCancel,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@vueuse/core'
 import { server } from '@/app/server'
@@ -24,6 +29,7 @@ import PanelContent from './PanelContent.vue'
 import StatusBar from './StatusBar.vue'
 import Transcript from './Transcript.vue'
 
+const { pending, title, description, confirm } = provideSessionNavigation()
 const model = server.model
 const { phase, retryIn, waitingState } = server
 
@@ -38,23 +44,7 @@ const catalogOpen = ref(false)
 const tasksOpen = ref(false)
 const pursueOpen = ref(false)
 const wide = useMediaQuery('(min-width: 768px)')
-const roomForHistory = useMediaQuery('(min-width: 1024px)')
-const bothPanels = useMediaQuery('(min-width: 1250px)')
-const dockHistory = computed(() => roomForHistory.value && (!desktopPanelOpen.value || bothPanels.value))
-const historyPinned = ref(loadPreference('workspace-sidebar') !== 'closed')
-const historyOverlay = ref(false)
-const historyOpen = computed({
-  get: () => dockHistory.value ? historyPinned.value : historyOverlay.value,
-  set: (open: boolean) => {
-    if (dockHistory.value) {
-      historyPinned.value = open
-      savePreference('workspace-sidebar', open ? 'open' : 'closed')
-    } else {
-      historyOverlay.value = open
-    }
-  },
-})
-watch(dockHistory, () => { historyOverlay.value = false })
+const historyOpen = ref(false)
 const panelOpen = computed({
   get: () => (wide.value ? desktopPanelOpen.value : mobilePanelOpen.value),
   set: (open: boolean) => {
@@ -165,7 +155,7 @@ const banner = computed(() => {
   return waitingState.value ? t('banner.waiting', { state: serverStateLabel(waitingState.value) }) : null
 })
 function returnHome() {
-  historyOverlay.value = false
+  historyOpen.value = false
   void server.leave()
 }
 </script>
@@ -176,9 +166,6 @@ function returnHome() {
   <div class="session-shell flex h-dvh flex-col overflow-hidden">
     <SessionHeader :history-open="historyOpen" @toggle-history="historyOpen = !historyOpen" :panel-open="panelOpen" @toggle-panel="panelOpen = !panelOpen" @open-settings="settingsOpen = true" @open-catalog="catalogOpen = true" @open-tasks="tasksOpen = true" />
     <div class="flex min-h-0 flex-1">
-      <aside v-if="server.workspace.value && dockHistory && historyOpen" class="bg-sidebar flex w-60 shrink-0 flex-col overflow-hidden border-r">
-        <WorkspaceSidebar @home="returnHome" />
-      </aside>
       <main ref="main" tabindex="-1" class="acrylic-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <p v-if="banner" role="status" class="bg-muted text-muted-foreground shrink-0 border-b px-4 py-1.5 text-sm">{{ banner }}</p>
         <div v-if="current" class="bg-muted flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2">
@@ -199,14 +186,26 @@ function returnHome() {
       </aside>
     </div>
     <StatusBar :narrow="!wide" @open-session="openSession" />
+    <AlertDialog :open="!!pending" @update:open="!$event && (pending = null)">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ title }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ description }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
+          <Button @click="confirm">{{ title }}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <PursueSheet v-model:open="pursueOpen" />
-    <Sheet v-if="server.workspace.value && !dockHistory" v-model:open="historyOverlay">
+    <Sheet v-if="server.workspace.value" v-model:open="historyOpen">
       <SheetContent side="left" class="flex w-72 flex-col gap-0 p-0">
         <SheetHeader class="sr-only">
           <SheetTitle>{{ t('desktop.sessions') }}</SheetTitle>
           <SheetDescription>{{ t('desktop.recent') }}</SheetDescription>
         </SheetHeader>
-        <WorkspaceSidebar @home="returnHome" @select="historyOverlay = false" />
+        <WorkspaceSidebar @home="returnHome" @select="historyOpen = false" />
       </SheetContent>
     </Sheet>
 

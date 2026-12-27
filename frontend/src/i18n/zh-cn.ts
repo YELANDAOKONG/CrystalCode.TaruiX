@@ -1,6 +1,13 @@
 import type { MessageKey } from './en'
 
 export const zhCn: Record<MessageKey, string> = {
+  'desktop.listSettings': '列表设置',
+  'desktop.pageHint': '首次显示和每次加载的条目数',
+  'desktop.moreProjects': '加载更多项目（剩余 {count}）',
+  'desktop.moreSessions': '加载更多会话（剩余 {count}）',
+  'desktop.switch': '切换会话',
+  'desktop.leaveWarning': '要离开当前会话吗？未发送的内容可能会丢失。',
+  'desktop.switchBusy': '切换会话会中断当前任务。确定要继续吗？',
   'desktop.new': '新建会话',
   'desktop.projects': '项目',
   'desktop.all': '所有项目',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { ArrowUpRight, ExternalLink, GitBranch, ShieldCheck } from '@lucide/vue'
+import { useSessionNavigation } from '@/composables/session-navigation'
 import { server } from '@/app/server'
 import {
   AlertDialog,
@@ -103,6 +104,7 @@ const loginLink = computed(() => {
     return null
   }
 })
+const navigation = useSessionNavigation()
 </script>
 
 <template>
@@ -210,7 +212,7 @@ const loginLink = computed(() => {
         :current-id="sessions.currentId"
         :show-workspace="sessions.listWorkspace"
         :disabled="disabled"
-        @resume="answer({ sessionId: $event })"
+        @resume="id => navigation.request('switch', () => answer({ sessionId: id }))"
       />
 
       <div v-else-if="children" class="space-y-2">

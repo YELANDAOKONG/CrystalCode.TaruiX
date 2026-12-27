@@ -1,6 +1,13 @@
 import type { MessageKey } from './en'
 
 export const zhTw: Record<MessageKey, string> = {
+  'desktop.listSettings': '清單設定',
+  'desktop.pageHint': '初次顯示及每次載入的項目數',
+  'desktop.moreProjects': '載入更多專案（剩餘 {count}）',
+  'desktop.moreSessions': '載入更多工作階段（剩餘 {count}）',
+  'desktop.switch': '切換工作階段',
+  'desktop.leaveWarning': '要離開目前的工作階段嗎？未送出的內容可能會遺失。',
+  'desktop.switchBusy': '切換工作階段會中斷目前的工作。確定要繼續嗎？',
   'desktop.new': '新增工作階段',
   'desktop.projects': '專案',
   'desktop.all': '所有專案',

@@ -721,6 +721,7 @@ function createServer() {
     openWorkspace,
     recent,
     seedRecent,
+    hiddenWorkspaces,
     forgetWorkspace,
     remoteForm,
     toggleRemote,

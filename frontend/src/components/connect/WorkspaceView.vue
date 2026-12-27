@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { ChevronDown, Ellipsis, Folder, FolderOpen, FolderPlus, Globe, Layers, LockKeyhole, Plus, RefreshCw, X } from '@lucide/vue'
+import { ChevronDown, Ellipsis, Folder, FolderOpen, FolderPlus, Globe, Layers, LockKeyhole, Plus, RefreshCw, Settings2, X } from '@lucide/vue'
 import LanguageMenu from '@/components/common/LanguageMenu.vue'
 import LogoMark from '@/components/common/LogoMark.vue'
 import ThemeMenu from '@/components/common/ThemeMenu.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import HistorySettings from '@/components/settings/HistorySettings.vue'
+import { projectPageSize, useHistory, usePage, type HistoryItem } from '@/composables/history'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -35,51 +38,24 @@ async function chooseFolder() {
 function folderName(path: string) {
   return path.split(/[\\/]/).filter(Boolean).at(-1) || path
 }
-interface HistoryItem {
-  workspace: string
-  id: string
-  title: string
-  updatedUtc: string | null
-  category: SessionCategory
-  defaultCategory: SessionCategory
-  locked: boolean
-}
 
-const history = ref<HistoryItem[]>([])
-const filter = ref('')
+const projects = usePage(recent, projectPageSize)
 const project = ref('')
-const loading = ref(true)
-
-const category = ref<SessionCategory | 'any'>('any')
-const list = ref<HTMLElement>()
+const { history, counts, total, filter, category, loading, refresh, loadPage } = useHistory(project)
 const moving = ref('')
 const busy = computed(() => server.phase.value === 'connecting' || closing.value || picking.value || !!moving.value)
 const menu = shallowRef<{ item: HistoryItem; anchor: HTMLElement } | null>(null)
 const groups = ['interactive', 'automation', 'archived'] as const
-const matches = computed(() => {
-  const query = filter.value.trim().toLocaleLowerCase()
-  const projects = new Set(project.value ? [project.value] : recent.value)
-  return history.value.filter(item => projects.has(item.workspace)
-    && (!query || [item.title, item.workspace, item.id].some(field => field.toLocaleLowerCase().includes(query))))
-})
-
 const sections = computed(() => {
   const grouped = new Map<string, HistoryItem[]>()
-  for (const item of matches.value) {
-    if (category.value !== 'any' && item.category !== category.value) continue
-    let rows = grouped.get(item.workspace)
-    if (!rows) {
-      rows = []
-      grouped.set(item.workspace, rows)
-    }
-    rows.push(item)
+  for (const item of history.value) {
+    const rows = grouped.get(item.workspace)
+    if (rows) rows.push(item)
+    else grouped.set(item.workspace, [item])
   }
-  const paths = project.value ? [project.value] : recent.value
-  return paths.map(path => ({ path, rows: grouped.get(path) ?? [] }))
-    .filter(section => section.rows.length || (!filter.value.trim() && category.value === 'any'))
+  return Array.from(grouped, ([path, rows]) => ({ path, rows }))
 })
 
-watch([project, filter, category], () => list.value?.scrollTo({ top: 0 }))
 const categoryName = (value: SessionCategory) => t(`catalog.sessions.${value}`)
 
 async function move(item: HistoryItem, value: SessionCategory | null) {
@@ -87,7 +63,7 @@ async function move(item: HistoryItem, value: SessionCategory | null) {
   moving.value = item.id
   try {
     await callBridge('crystal.history.move', { id: item.id, category: value })
-    item.category = value ?? item.defaultCategory
+    await refresh()
   } catch (error) {
     server.showDesktopError('action', error, undefined, item.workspace)
   } finally {
@@ -108,29 +84,15 @@ function selectProject(path: string) {
 }
 
 function forget(path: string) {
-  if (path === project.value) selectProject('')
   server.forgetWorkspace(path)
-}
-
-async function refresh() {
-  loading.value = true
-  try {
-    const items = await callBridge<HistoryItem[]>('crystal.history', {}, AbortSignal.timeout(30_000))
-    history.value = items
-    server.seedRecent(items.map(item => item.workspace))
-  } catch (error) {
-    if (!server.desktopError.value) server.showDesktopError('history', error, refresh)
-  } finally {
-    loading.value = false
-  }
+  if (path === project.value) selectProject('')
+  else void refresh()
 }
 
 const dayFormatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 function date(iso: string | null) {
   return iso ? dayFormatter.format(new Date(iso)) : ''
 }
-
-onMounted(refresh)
 </script>
 
 <template>
@@ -143,6 +105,12 @@ onMounted(refresh)
         :title="t('desktop.refresh')" :aria-label="t('desktop.refresh')" @click="refresh">
         <Spinner v-if="loading" /><RefreshCw v-else />
       </Button>
+      <Popover>
+        <PopoverTrigger as-child>
+          <Button variant="ghost" size="icon" :aria-label="t('desktop.listSettings')" :title="t('desktop.listSettings')"><Settings2 /></Button>
+        </PopoverTrigger>
+        <PopoverContent align="end"><HistorySettings /></PopoverContent>
+      </Popover>
       <LanguageMenu />
       <ThemeMenu />
       <DropdownMenu>
@@ -185,7 +153,7 @@ onMounted(refresh)
             <Layers />{{ t('desktop.all') }}
           </Button>
           <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 pb-4" data-projects-scroll>
-            <div v-for="path in recent" :key="path" class="group mb-1 flex items-center gap-1 rounded-md hover:bg-accent/60" :class="{ 'bg-accent': project === path }">
+            <div v-for="path in projects.visible.value" :key="path" class="group mb-1 flex items-center gap-1 rounded-md hover:bg-accent/60" :class="{ 'bg-accent': project === path }">
               <button class="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm" :aria-pressed="project === path" :title="path" @click="selectProject(path)">
                 <Folder class="text-muted-foreground size-4 shrink-0" />
                 <span class="truncate">{{ folderName(path) }}</span>
@@ -195,6 +163,9 @@ onMounted(refresh)
                 <X />
               </Button>
             </div>
+            <Button v-if="projects.remaining.value" variant="ghost" class="mt-1 w-full text-xs" @click="projects.more">
+              <ChevronDown />{{ t('desktop.moreProjects', { count: projects.remaining.value }) }}
+            </Button>
           </div>
         </aside>
 
@@ -215,8 +186,11 @@ onMounted(refresh)
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" class="max-h-[min(60dvh,var(--reka-dropdown-menu-content-available-height))] max-w-[90vw] overflow-y-auto">
                 <DropdownMenuItem @select="selectProject('')"><Layers />{{ t('desktop.all') }}</DropdownMenuItem>
-                <DropdownMenuItem v-for="path in recent" :key="path" :title="path" @select="selectProject(path)">
+                <DropdownMenuItem v-for="path in projects.visible.value" :key="path" :title="path" @select="selectProject(path)">
                   <Folder />{{ folderName(path) }}
+                </DropdownMenuItem>
+                <DropdownMenuItem v-if="projects.remaining.value" @select.prevent="projects.more">
+                  <ChevronDown />{{ t('desktop.moreProjects', { count: projects.remaining.value }) }}
                 </DropdownMenuItem>
                 <DropdownMenuItem :disabled="busy" @select="chooseFolder"><FolderPlus />{{ t('desktop.open') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="project" @select="forget(project)"><X />{{ t('desktop.forget') }}</DropdownMenuItem>
@@ -229,7 +203,7 @@ onMounted(refresh)
               <RefreshCw v-else />
             </Button>
           </div>
-          <SessionCategories v-model="category" class="my-3" :items="matches" />
+          <SessionCategories v-model="category" class="my-3" :counts="counts" />
           <div ref="list" data-sessions-scroll tabindex="0" role="region" :aria-label="t('desktop.sessions')" :aria-busy="loading"
             class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-md pr-1 pb-6 focus-visible:outline-ring">
             <p v-if="!loading && !sections.length" role="status" class="text-muted-foreground py-12 text-center text-sm">{{ t('desktop.noResults') }}</p>
@@ -246,10 +220,12 @@ onMounted(refresh)
                 <button class="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm disabled:opacity-60"
                   :disabled="busy || item.locked || loading" :title="item.locked ? t('catalog.sessions.open') : item.title"
                   @click="server.openWorkspace(path, item.id)">
-                  <LockKeyhole v-if="item.locked" class="size-3.5 shrink-0" />
+                  <span v-if="item.locked" class="text-foreground inline-flex shrink-0 items-center gap-1 text-xs">
+                    <LockKeyhole class="size-3.5" />{{ t('catalog.sessions.open') }}
+                  </span>
                   <span class="min-w-0 flex-1 truncate">{{ item.title || t('catalog.sessions.untitled') }}</span>
-                  <span v-if="category === 'any' && item.category !== 'interactive'" class="text-muted-foreground bg-accent shrink-0 rounded-sm px-1.5 py-0.5 text-xs">{{ categoryName(item.category) }}</span>
-                  <time class="text-muted-foreground shrink-0 text-xs tabular-nums" :title="item.updatedUtc ?? ''">{{ date(item.updatedUtc) }}</time>
+                  <span v-if="!item.locked && category === 'any' && item.category !== 'interactive'" class="text-muted-foreground bg-accent shrink-0 rounded-sm px-1.5 py-0.5 text-xs">{{ categoryName(item.category) }}</span>
+                  <time v-if="!item.locked" class="text-muted-foreground shrink-0 text-xs tabular-nums" :title="item.updatedUtc ?? ''">{{ date(item.updatedUtc) }}</time>
                 </button>
                 <Button size="icon-sm" variant="ghost" class="text-muted-foreground shrink-0" :disabled="busy || item.locked || loading"
                   :title="t('catalog.sessions.move')" :aria-label="t('catalog.sessions.move') + ' · ' + item.title"
@@ -257,8 +233,10 @@ onMounted(refresh)
                   <Spinner v-if="moving === item.id" /><Ellipsis v-else />
                 </Button>
               </div>
-              <p v-if="!loading && !rows.length" class="text-muted-foreground px-2 py-3 text-sm">{{ t('catalog.sessions.empty') }}</p>
             </section>
+            <Button v-if="history.length < total" variant="ghost" class="mt-2 w-full text-sm" :disabled="loading || busy" @click="loadPage(history.length)">
+              <Spinner v-if="loading" /><ChevronDown v-else />{{ t('desktop.moreSessions', { count: total - history.length }) }}
+            </Button>
           </div>
           <DropdownMenu v-if="menu" default-open @update:open="!$event && closeMenu()">
             <DropdownMenuContent :reference="menu.anchor" align="end" :aria-label="t('catalog.sessions.move')">

@@ -105,27 +105,71 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
 
     // Home only reads saved metadata. Opening a session (and any trust prompt)
     // is deferred until the operator chooses a workspace or conversation.
-    private static async ValueTask<JsonElement> HistoryAsync(JsonElement _, CancellationToken token)
+    private static async ValueTask<JsonElement> HistoryAsync(JsonElement body, CancellationToken token)
     {
         return await Task.Run(() =>
         {
             var store = SessionLauncher.OpenSessionStore(new SessionLaunchOptions());
-            var history = store.List()
-                .Select(item =>
+            if (body.ValueKind == JsonValueKind.Object && body.TryGetProperty("lockIds", out var ids))
+            {
+                var locked = ids.EnumerateArray().Select(id => id.GetString())
+                    .Where(id => !string.IsNullOrWhiteSpace(id) && store.IsLocked(id));
+                return Element(locked);
+            }
+
+            var local = body.ValueKind == JsonValueKind.Object && body.TryGetProperty("local", out var scope) && scope.GetBoolean();
+            var workspace = body.ValueKind == JsonValueKind.Object && body.TryGetProperty("workspace", out var root) ? root.GetString() : null;
+            var history = store.List(local ? workspace : null);
+            object Row(SessionSummary item)
+            {
+                token.ThrowIfCancellationRequested();
+                return new
                 {
-                    token.ThrowIfCancellationRequested();
-                    return new
-                    {
-                        item.Id,
-                        item.Workspace,
-                        title = item.Title.Length > 256 ? item.Title[..256] : item.Title,
-                        item.UpdatedUtc,
-                        category = item.Category.ToString().ToLowerInvariant(),
-                        defaultCategory = item.DefaultCategory.ToString().ToLowerInvariant(),
-                        locked = store.IsLocked(item.Id)
-                    };
-                });
-            return Element(history);
+                    item.Id,
+                    item.Workspace,
+                    title = item.Title.Length > 256 ? item.Title[..256] : item.Title,
+                    item.UpdatedUtc,
+                    category = item.Category.ToString().ToLowerInvariant(),
+                    defaultCategory = item.DefaultCategory.ToString().ToLowerInvariant(),
+                    locked = store.IsLocked(item.Id)
+                };
+            }
+
+            if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty("limit", out var size))
+            {
+                return Element(history.Select(Row));
+            }
+
+            // Search the summary index, but only probe locks and serialize titles for the visible page.
+            var limit = Math.Clamp(size.GetInt32(), 1, 200);
+            var offset = body.TryGetProperty("offset", out var skip) ? Math.Max(0, skip.GetInt32()) : 0;
+            var hidden = body.TryGetProperty("hidden", out var paths)
+                ? paths.Deserialize<HashSet<string>>() ?? [] : new HashSet<string>();
+            var query = body.TryGetProperty("query", out var search) ? search.GetString()?.Trim() : null;
+            var category = body.TryGetProperty("category", out var group) ? SessionSummary.ParseCategory(group.GetString()) : null;
+            var projects = new HashSet<string>();
+            var counts = new Dictionary<string, int> { ["any"] = 0, ["interactive"] = 0, ["automation"] = 0, ["archived"] = 0 };
+            var rows = new List<object>();
+            var total = 0;
+            foreach (var item in history)
+            {
+                token.ThrowIfCancellationRequested();
+                if (hidden.Contains(item.Workspace)) continue;
+                projects.Add(item.Workspace);
+                if (!local && !string.IsNullOrEmpty(workspace) && item.Workspace != workspace) continue;
+                if (!string.IsNullOrEmpty(query) && !item.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    && !item.Preview.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    && !item.Workspace.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    && !item.Id.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
+
+                counts["any"]++;
+                counts[item.Category.ToString().ToLowerInvariant()]++;
+                if (category.HasValue && item.Category != category) continue;
+                if (total >= offset && rows.Count < limit) rows.Add(Row(item));
+                total++;
+            }
+
+            return Element(new { projects = projects.ToArray(), counts, total, rows });
         }, token);
     }
 

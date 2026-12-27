@@ -1,18 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import type { SessionCategory } from '@/protocol/types'
 import { t } from '@/i18n'
 
-const props = defineProps<{ items: { category: SessionCategory | null }[]; compact?: boolean }>()
+defineProps<{ counts: Record<SessionCategory | 'any', number>; compact?: boolean }>()
 const selected = defineModel<SessionCategory | 'any'>({ required: true })
 const groups = ['any', 'interactive', 'automation', 'archived'] as const
-const counts = computed(() => {
-  const total = { any: props.items.length, interactive: 0, automation: 0, archived: 0 }
-  for (const item of props.items) {
-    if (item.category) total[item.category]++
-  }
-  return total
-})
 </script>
 
 <template>

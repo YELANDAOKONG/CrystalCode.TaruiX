@@ -5,6 +5,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useBusy } from '@/composables/busy'
 import { useConversationWidth } from '@/composables/conversation-width'
 import { ArrowUp, Paperclip, Maximize2, ShieldCheck, SlidersHorizontal, Sparkles, Square, Zap } from '@lucide/vue'
+import { useSessionNavigation } from '@/composables/session-navigation'
 import { server } from '@/app/server'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -46,6 +47,8 @@ const remembered = ref<string[]>([])
 const attachments = useComposerAttachments()
 const { placements, savedDraft, recovered, tray, uploading, failed, canAttach } = attachments
 const isEmpty = computed(() => text.value.trim() === '' && placements.value.length === 0)
+const navigation = useSessionNavigation()
+watch(isEmpty, empty => { navigation.draft.value = !empty })
 let replacingDraft = false
 let editHint: TextEdit | undefined
 let pickerOffset: number | undefined
@@ -109,7 +112,15 @@ const sending = computed(() => awaiting.value && !busy.value)
 const stop = () => void track('stop', () => server.interrupt())
 let latestSend = 0
 
-async function submit(): Promise<void> {
+function submit() {
+  if (!placements.value.length && /^\/(clear|resume\s+\S+)$/i.test(text.value.trim())) {
+    navigation.request(text.value.trim() === '/clear' ? 'new' : 'switch', () => void submitDraft())
+    return
+  }
+  return submitDraft()
+}
+
+async function submitDraft(): Promise<void> {
   const draft = currentDraft()
   if (blocked.value || draftSize.value === 'over') return
   if (uploading.value || failed.value) {

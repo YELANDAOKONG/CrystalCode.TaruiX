@@ -91,6 +91,22 @@ try
         var saved = history.EnumerateArray().Single(item => item.GetProperty("id").GetString() == savedId);
         Require(saved.GetProperty("category").GetString() == (category ?? "interactive"), "Session category did not persist.");
     }
+    var first = await Call("history", new { limit = 20 });
+    Require(first.GetProperty("projects").GetArrayLength() == 9 && first.GetProperty("total").GetInt32() == 302
+        && first.GetProperty("rows").GetArrayLength() == 20, "History page must retain all project and category counts.");
+    var last = await Call("history", new { limit = 20, offset = 300 });
+    Require(last.GetProperty("rows").GetArrayLength() == 2, "Wrong last page.");
+    Require(store.TryLock(savedId, out var held), "Could not lock saved session.");
+    using (held)
+    {
+        var locks = await Call("history", new { lockIds = new[] { savedId } });
+        Require(locks.GetArrayLength() == 1 && locks[0].GetString() == savedId, "Lock refresh missed a held session.");
+        var locked = await Call("history", new { limit = 1, query = savedId });
+        Require(locked.GetProperty("rows")[0].GetProperty("locked").GetBoolean(), "Home missed another session lock.");
+    }
+    var released = await Call("history", new { limit = 1, workspace, category = "interactive" });
+    Require(released.GetProperty("total").GetInt32() == 1 && !released.GetProperty("rows")[0].GetProperty("locked").GetBoolean(),
+        "Home did not clear a released lock.");
     await Call("open", new { workspace });
     var info = await Call("info");
     var methods = info.GetProperty("operations").EnumerateArray().Select(item => item.GetString()!).ToHashSet();

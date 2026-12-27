@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useSessionNavigation } from '@/composables/session-navigation'
 import { server } from '@/app/server'
 import SessionBrowser from '@/components/session/SessionBrowser.vue'
 import { Switch } from '@/components/ui/switch'
@@ -22,6 +23,7 @@ async function resume(id: string): Promise<void> {
   const result = await run(id, () => server.send(`/resume ${id}`))
   if (result?.accepted) emit('leave')
 }
+const navigation = useSessionNavigation()
 </script>
 
 <template>
@@ -38,7 +40,7 @@ async function resume(id: string): Promise<void> {
       :show-workspace="all"
       :disabled="!isAdmin || anyBusy() || loading"
       :busy-id="data.find(item => busy(item.id))?.id"
-      @resume="resume"
+      @resume="id => navigation.request('switch', () => resume(id))"
       @moved="reload"
     />
   </CatalogPane>

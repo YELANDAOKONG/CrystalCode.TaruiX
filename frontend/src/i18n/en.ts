@@ -1,5 +1,12 @@
 // English is the source language. Every other table is typed against these keys.
 export const en = {
+  'desktop.listSettings': 'List settings',
+  'desktop.pageHint': 'Items shown initially and on each additional page',
+  'desktop.moreProjects': 'Load more projects ({count} left)',
+  'desktop.moreSessions': 'Load more sessions ({count} left)',
+  'desktop.switch': 'Switch session',
+  'desktop.leaveWarning': 'Leave this session? Unsent changes may be lost.',
+  'desktop.switchBusy': 'Switching sessions interrupts the current work. Continue?',
   'desktop.new': 'New session',
   'desktop.projects': 'Projects',
   'desktop.all': 'All projects',

@@ -1,6 +1,13 @@
 import type { MessageKey } from './en'
 
 export const ja: Record<MessageKey, string> = {
+  'desktop.listSettings': 'リスト設定',
+  'desktop.pageHint': '初回と追加読み込み時の表示件数',
+  'desktop.moreProjects': 'プロジェクトをさらに読み込む（残り{count}件）',
+  'desktop.moreSessions': 'セッションをさらに読み込む（残り{count}件）',
+  'desktop.switch': 'セッションを切り替える',
+  'desktop.leaveWarning': '現在のセッションを離れますか？未送信の内容が失われる場合があります。',
+  'desktop.switchBusy': 'セッションを切り替えると現在の作業が中断されます。続けますか？',
   'desktop.new': '新しいセッション',
   'desktop.projects': 'プロジェクト',
   'desktop.all': 'すべてのプロジェクト',

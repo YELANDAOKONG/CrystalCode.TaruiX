@@ -5,7 +5,9 @@ import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
   AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
 } from '@/components/ui/alert-dialog'
+import { useSessionNavigation } from '@/composables/session-navigation'
 import { server } from '@/app/server'
+import HistorySettings from './HistorySettings.vue'
 import AdminPanel from '@/components/session/AdminPanel.vue'
 import { Button } from '@/components/ui/button'
 import { t, type MessageKey } from '@/i18n'
@@ -35,7 +37,12 @@ const started = computed(() => {
   return { when: at.toLocaleString(), uptime: text }
 })
 
+const navigation = useSessionNavigation()
 function disconnect(): void {
+  if (server.workspace.value) {
+    navigation.request('close', leave)
+    return
+  }
   if (server.desktop && (server.model.turnActive || server.model.queue.length || server.model.interactions.length)) {
     confirmLeave.value = true
     return
@@ -68,6 +75,8 @@ function leave(): void {
       </dl>
     </section>
 
+    <HistorySettings v-if="server.workspace.value" />
+
     <section v-if="sections.build.length" aria-labelledby="build-heading" class="space-y-2">
       <h3 id="build-heading" class="text-sm font-medium">{{ t('settings.server.section.build') }}</h3>
       <dl class="grid grid-cols-[7.5rem_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -95,8 +104,8 @@ function leave(): void {
     <AlertDialog v-model:open="confirmLeave">
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{{ server.workspace.value ? t('desktop.close') : t('settings.server.disconnect') }}</AlertDialogTitle>
-          <AlertDialogDescription>{{ server.workspace.value ? t('desktop.busyLocal') : t('desktop.busyRemote') }}</AlertDialogDescription>
+          <AlertDialogTitle>{{ t('settings.server.disconnect') }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ t('desktop.busyRemote') }}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
