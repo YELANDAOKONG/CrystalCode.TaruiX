@@ -1,0 +1,9 @@
+[submodule "backend/Crystal"]
+	path = backend/Crystal
+	url = git@github.com:YELANDAOKONG/Crystal.git
+[submodule "backend/CrystalCode"]
+	path = backend/CrystalCode
+	url = git@github.com:YELANDAOKONG/CrystalCode.git
+[submodule "frontend/web"]
+	path = frontend/web
+	url = git@github.com:YELANDAOKONG/CrystalCode.Web.git
