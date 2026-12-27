@@ -78,7 +78,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div class="h-dvh overflow-clip">
+  <div class="relative h-dvh overflow-clip">
     <Transition :name="direction" :css="server.desktop && !reducedMotion" @before-leave="el => el.setAttribute('inert', '')">
       <component :is="page" v-if="page" />
     </Transition>

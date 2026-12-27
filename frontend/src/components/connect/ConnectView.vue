@@ -288,6 +288,7 @@ async function copyServerCommand(): Promise<void> {
 
 <style scoped>
 .connect-page {
+  scrollbar-gutter: stable both-edges;
   background: var(--site-bg);
 }
 

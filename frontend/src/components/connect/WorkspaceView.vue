@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef } from 'vue'
+import { refDebounced } from '@vueuse/core'
 import { invoke } from '@tauri-apps/api/core'
 import { ChevronDown, Ellipsis, Folder, FolderOpen, FolderPlus, Globe, Layers, LockKeyhole, Plus, RefreshCw, Settings2, X } from '@lucide/vue'
 import LanguageMenu from '@/components/common/LanguageMenu.vue'
@@ -42,6 +43,7 @@ function folderName(path: string) {
 const projects = usePage(recent, projectPageSize)
 const project = ref('')
 const { history, counts, total, filter, category, loading, refresh, loadPage } = useHistory(project)
+const showLoading = refDebounced(loading, 180)
 const moving = ref('')
 const busy = computed(() => server.phase.value === 'connecting' || closing.value || picking.value || !!moving.value)
 const menu = shallowRef<{ item: HistoryItem; anchor: HTMLElement } | null>(null)
@@ -103,7 +105,7 @@ function date(iso: string | null) {
       <div v-else class="mr-auto" />
       <Button v-if="!recent.length" size="icon" variant="ghost" :disabled="loading || busy"
         :title="t('desktop.refresh')" :aria-label="t('desktop.refresh')" @click="refresh">
-        <Spinner v-if="loading" /><RefreshCw v-else />
+        <Spinner v-if="loading && showLoading" /><RefreshCw v-else />
       </Button>
       <Popover>
         <PopoverTrigger as-child>
@@ -199,7 +201,7 @@ function date(iso: string | null) {
             <SessionSearch v-model="filter" />
             <Button size="icon" variant="outline" :title="t('desktop.refresh')" :aria-label="t('desktop.refresh')"
               :disabled="loading || busy" @click="refresh">
-              <Spinner v-if="loading" />
+              <Spinner v-if="loading && showLoading" />
               <RefreshCw v-else />
             </Button>
           </div>
