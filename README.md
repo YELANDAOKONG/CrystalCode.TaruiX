@@ -1,13 +1,13 @@
 # Tauri + Vue + TypeScript + .NET
 
-A desktop application template that combines a Vue/TypeScript WebView with a Rust Tauri host. The host starts a bundled .NET CLR in the same process and loads the `Example` managed assembly. Java/JVM hosting is deferred.
+A desktop application template that combines a Vue/TypeScript WebView with a Rust Tauri host. The host starts a bundled .NET CLR in the same process and loads the `TaruiApplication` managed assembly. Java/JVM hosting is deferred.
 
 ## Current status
 
-- The working desktop example is the `Example` library in `backend/Example`.
-- At startup, the Rust host uses `hostfxr` to initialize CLR and load the Example entry points.
-- The Example project uses the standalone Bridge router through an Example-owned native adapter.
-- The Vue page demonstrates request/response, a cancellable backend progress stream, and a client notification that causes the backend to publish a counter event.
+- The backend project is `TaruiApplication` in `backend/TaruiApplication`.
+- At startup, the Rust host uses `hostfxr` to initialize CLR and load the TaruiApplication bridge entry points.
+- The TaruiApplication project uses the standalone Bridge router through its own native adapter; it currently registers no routes, and the CrystalCode integration is the next step.
+- The Vue page still contains the removed demo's controls; they report errors until a module registers routes.
 - Android and iOS are not currently supported by this repository's .NET host/build scripts.
 
 ## Prerequisites for desktop development
@@ -16,11 +16,11 @@ Install the tools required by Tauri and this repository:
 
 - Node.js and pnpm
 - Rust and the target platform's Tauri prerequisites
-- .NET 11 SDK, because `backend/Example/Example.csproj` targets `net11.0`
+- .NET 11 SDK, because `backend/TaruiApplication/TaruiApplication.csproj` targets `net11.0`
 
 The first Tauri build also needs network access to download the configured .NET package using Microsoft's official installer script.
 
-## Run the desktop example
+## Run the desktop app
 
 From the repository root:
 
@@ -29,7 +29,7 @@ pnpm install
 pnpm tauri:dev
 ```
 
-The first run prepares the configured runtime. Cargo's build script publishes the configured .NET backend projects before building Tauri. In the app window, try all three sections: send a message for request/response, start or cancel the progress stream, and send counter notifications that produce backend events.
+The first run prepares the configured runtime. Cargo's build script publishes the configured .NET backend projects before building Tauri. The app window shows the template page; the backend currently exposes only the bridge wiring, so the page's demo controls report errors until a module registers routes.
 
 For a release build:
 
@@ -48,7 +48,7 @@ pnpm backend:build
 The repository has two .NET solutions:
 
 ```text
-package.sln        # application/backend projects, currently Example
+package.sln        # application/backend projects, currently TaruiApplication
 bridge.sln         # standalone Bridge framework project
 ```
 
@@ -61,7 +61,7 @@ dotnet build bridge.sln
 
 Backend projects are listed in `tauri/dotnet-backend.json`. `base` and `outputBase` are relative to `tauri/`; each project's `project` path is relative to `base`. Projects publish to `outputBase/{name}`. Add new projects to that list to include them in development and Tauri builds. Each project that should be callable through the sample bridge must register routes through `IBridgeModule`; listing a project alone does not expose its APIs.
 
-The sample currently registers `Example` routes explicitly. The Bridge framework also provides notifications, batches, streaming, cancellation, and backend-published events.
+The `TaruiApplication` module currently registers no routes. The Bridge framework also provides notifications, batches, streaming, cancellation, and backend-published events.
 
 ## Bundled .NET package
 
@@ -82,9 +82,9 @@ The wire codec is selected in `tauri/dotnet-bridge.json`:
 {
   "codec": "json",
   "host": {
-    "project": "Example",
-    "assembly": "Example",
-    "type": "Example.ExampleBridgeHost",
+    "project": "TaruiApplication",
+    "assembly": "TaruiApplication",
+    "type": "TaruiApplication.TaruiApplicationBridgeHost",
     "methods": {
       "initialize": "Initialize",
       "dispatch": "Dispatch",

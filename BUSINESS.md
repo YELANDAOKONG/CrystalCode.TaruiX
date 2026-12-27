@@ -60,9 +60,9 @@ The Rust-to-.NET bridge codec and managed native host entrypoints are selected i
 - `outputBase`: publish output root, under `tauri/resources/backend/`.
 - `projects`: the projects to build. Each `project` path is relative to `base`; each project is published to `outputBase/{name}`.
 
-## Current example and development workflow
+## Current backend and development workflow
 
-The example project is `backend/Example/Example.csproj`. It exposes `Message(string? msg)`, which returns `Hello, ` followed by the input. The Vue UI uses the Bridge router through an Example-owned native adapter. The demo covers request/response, a cancellable backend progress stream, and a client notification that makes the backend publish a counter event.
+The backend project is `backend/TaruiApplication/TaruiApplication.csproj`. It provides the Bridge wiring: native host entry points, codec setup, and an `IBridgeModule` skeleton with no registered routes. The Vue UI uses the Bridge router through the TaruiApplication-owned native adapter. The CrystalCode integration is the next step.
 
 Common commands:
 
@@ -74,12 +74,13 @@ Common commands:
 
 - The current template implements the .NET / CLR path only.
 - Java / JVM support is deferred. JNI hosting, JDK/JRE configuration, and Java project builds are not currently provided.
-- Multiple projects can be configured and built. The sample demonstrates explicit routes from `Example`; adding a project to the build list does not automatically expose its API to the frontend. Each callable project must register a bridge module.
+- Multiple projects can be configured and built. Adding a project to the build list does not automatically expose its API to the frontend; each callable project must register a bridge module. The current `TaruiApplication` module registers no routes yet.
 - The Bridge is an in-process application API, not an IPC server or network WebSocket.
 
 ## Demonstration acceptance criteria
 
-1. On application startup, the Tauri host loads CLR and the `Example` bridge in-process.
-2. The frontend can make a request/response call to `Example.Message`.
-3. The frontend can receive a cancellable backend stream and send a notification that produces a backend event.
-4. JSON or MessagePack can be selected for the Rust-to-.NET bridge; the example defaults to JSON.
+1. On application startup, the Tauri host loads CLR and the `TaruiApplication` bridge host in-process.
+2. A Bridge frame sent from the frontend reaches the managed `BridgeRouter` and returns through the Tauri event channel.
+3. JSON or MessagePack can be selected for the Rust-to-.NET bridge; the template defaults to JSON.
+
+Route-level demonstrations (request/response calls, cancellable streams, notifications, and backend events) return once a module registers routes, starting with the CrystalCode integration.

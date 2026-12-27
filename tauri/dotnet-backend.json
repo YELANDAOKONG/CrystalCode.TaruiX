@@ -3,8 +3,8 @@
   "outputBase": "resources/backend",
   "projects": [
     {
-      "name": "Example",
-      "project": "Example/Example.csproj"
+      "name": "TaruiApplication",
+      "project": "TaruiApplication/TaruiApplication.csproj"
     }
   ]
 }

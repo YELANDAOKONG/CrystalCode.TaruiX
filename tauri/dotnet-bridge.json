@@ -1,9 +1,9 @@
 {
   "codec": "json",
   "host": {
-    "project": "Example",
-    "assembly": "Example",
-    "type": "Example.ExampleBridgeHost",
+    "project": "TaruiApplication",
+    "assembly": "TaruiApplication",
+    "type": "TaruiApplication.TaruiApplicationBridgeHost",
     "methods": {
       "initialize": "Initialize",
       "dispatch": "Dispatch",

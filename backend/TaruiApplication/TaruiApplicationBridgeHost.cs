@@ -4,9 +4,9 @@ using System.Runtime.InteropServices;
 using Bridge;
 using Bridge.Codecs;
 
-namespace Example;
+namespace TaruiApplication;
 
-public static class ExampleBridgeHost
+public static class TaruiApplicationBridgeHost
 {
     private static readonly object Gate = new();
     private static IBridgeCodec? _codec;
@@ -34,7 +34,7 @@ public static class ExampleBridgeHost
             var codec = BridgeCodecFactory.Create((BridgeCodecKind)codecKind);
             _codec = codec;
             var router = new BridgeRouter();
-            new ExampleModule(SendBytesAsync, codec).Register(router);
+            new TaruiApplicationModule(SendBytesAsync, codec).Register(router);
             _router = router;
         }
 
