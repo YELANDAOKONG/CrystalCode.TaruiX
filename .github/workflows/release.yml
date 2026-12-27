@@ -123,15 +123,54 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # No APPLE_CERTIFICATE or APPLE_SIGNING_IDENTITY is configured, so the
-      # macOS bundles are ad-hoc signed and distributed unsigned.
       - name: Build
+        if: runner.os != 'macOS'
         env:
           # linuxdeploy's bundled strip (binutils 2.35) cannot read the
           # .relr.dyn sections of Ubuntu 24.04 system libraries and fails
           # AppImage bundling; NO_STRIP skips the strip pass instead.
           NO_STRIP: "true"
         run: pnpm tauri build --target ${{ matrix.target }}
+
+      # No APPLE_CERTIFICATE or APPLE_SIGNING_IDENTITY is configured, so the
+      # macOS bundles are ad-hoc signed and distributed unsigned.
+      # hdiutil intermittently fails with "Resource busy" on the macOS
+      # runners because XProtectBehaviorService or Spotlight locks the
+      # freshly created dmg (actions/runner-images#7522). The compiled app
+      # is cached, so retrying only re-runs the bundling.
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          NO_STRIP: "true"
+        run: |
+          set -uo pipefail
+          target="${{ matrix.target }}"
+          for attempt in 1 2 3; do
+            set +e
+            pnpm tauri build --target "$target" 2>&1 | tee build.log
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then
+              rm -f build.log
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -q "Resource busy" build.log; then
+              echo "::warning::hdiutil reported Resource busy (attempt $attempt/3); detaching leftover images and retrying"
+              hdiutil info | awk -v ws="$GITHUB_WORKSPACE" '
+                /^\/dev\/disk/ { disk = $1 }
+                index($0, ws) && disk { print disk; disk = "" }
+              ' | while read -r disk; do
+                hdiutil detach "$disk" -force || true
+              done
+              rm -f "tauri/target/$target/release/bundle/macos/rw."*.dmg \
+                    "tauri/target/$target/release/bundle/dmg/"*.dmg
+              sleep $((10 * attempt))
+            else
+              exit "$status"
+            fi
+          done
+          exit 1
 
       - name: Archive bundles
         if: runner.os != 'Windows'
