@@ -16,7 +16,7 @@ Install the tools required by Tauri and this repository:
 
 - Node.js and pnpm
 - Rust and the target platform's Tauri prerequisites
-- .NET 10 SDK, because `backend/Example/Example.csproj` targets `net10.0`
+- .NET 11 SDK, because `backend/Example/Example.csproj` targets `net11.0`
 
 The first Tauri build also needs network access to download the configured .NET package using Microsoft's official installer script.
 
@@ -65,16 +65,16 @@ The sample currently registers `Example` routes explicitly. The Bridge framework
 
 ## Bundled .NET package
 
-Edit `tauri/dotnet-runtime.json` to choose the exact runtime version and one package:
+Edit `tauri/dotnet-runtime.json` to choose the exact version and one package:
 
 ```json
 {
-  "version": "10.0.12",
-  "package": "runtime"
+  "version": "11.0.101",
+  "package": "sdk"
 }
 ```
 
-`package` accepts `runtime`, `aspnetcore`, or `sdk`. The selection controls which official .NET files are bundled; CLR is still initialized through the Rust `hostfxr` host. Backend projects are published framework-dependent, not self-contained.
+`package` accepts `runtime`, `aspnetcore`, or `sdk`. The selection controls which official .NET files are bundled; CLR is still initialized through the Rust `hostfxr` host. When `package` is `sdk`, `version` must be an SDK version such as `11.0.101`; for `runtime` or `aspnetcore` it is a runtime version such as `11.0.1`. Backend projects are published framework-dependent, not self-contained.
 
 The wire codec is selected in `tauri/dotnet-bridge.json`:
 
@@ -118,7 +118,7 @@ The runtime preparation script rejects cross-OS runtime preparation. Build on th
 
 Microsoft documents that .NET 11 Android applications use CoreCLR by default; .NET 10 and earlier use Mono by default. Android development requires the .NET 11 SDK and Android workload, plus Android SDK/NDK tooling. See Microsoft's [.NET for Android build properties](https://learn.microsoft.com/dotnet/android/building-apps/build-properties) and [Tauri Android prerequisites](https://tauri.app/start/prerequisites/).
 
-That does **not** make Android work with this template today. The current Rust target map does not include Android triples, and `scripts/prepare-dotnet.mjs` downloads desktop runtime packages rather than Android workload runtime packs. Android also needs an Android-specific runtime packaging and native-host startup path. Merely changing `dotnet-runtime.json` to a .NET 11 version is insufficient. Android CoreCLR support needs a separate implementation and device/emulator validation before it can be advertised as supported.
+That does **not** make Android work with this template today. The current Rust target map does not include Android triples, and `scripts/prepare-dotnet.mjs` downloads desktop runtime packages rather than Android workload runtime packs. Android also needs an Android-specific runtime packaging and native-host startup path. The .NET 11 desktop runtime configured in `dotnet-runtime.json` does not make Android work either. Android CoreCLR support needs a separate implementation and device/emulator validation before it can be advertised as supported.
 
 ## IDE
 
