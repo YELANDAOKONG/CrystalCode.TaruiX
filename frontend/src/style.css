@@ -1,0 +1,1027 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Primary faces, copied from ../CrystalCode.Website. */
+@font-face {
+  font-family: 'Archivo';
+  src: url('./assets/fonts/archivo-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./assets/fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./assets/fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Fallback faces. A browser fetches one only when a character is not covered
+   by the faces before it in the stack, so plain Latin text does not download
+   them. */
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('./assets/fonts/NotoSans-VariableFont_wdth,wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('./assets/fonts/NotoSans-Italic-VariableFont_wdth,wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Mono';
+  src: url('./assets/fonts/NotoSansMono-VariableFont_wdth,wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans SC';
+  src: url('./assets/fonts/NotoSansSC-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans TC';
+  src: url('./assets/fonts/NotoSansTC-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans HK';
+  src: url('./assets/fonts/NotoSansHK-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans JP';
+  src: url('./assets/fonts/NotoSansJP-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Resource Han Rounded for Sakura, Pride, and Lavender. The faces are declared here
+   but the browser fetches one only when a page shows a character it covers, and
+   the theme stacks them only while one of those themes is selected. Each region is a variable
+   font covering weights 200 to 900; ROND 100 selects the rounded forms. */
+@font-face {
+  font-family: 'Resource Han Rounded CN';
+  src: url('./assets/fonts/resource-han-rounded/cn.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Resource Han Rounded TW';
+  src: url('./assets/fonts/resource-han-rounded/tw.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Resource Han Rounded HK';
+  src: url('./assets/fonts/resource-han-rounded/hk.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Resource Han Rounded JP';
+  src: url('./assets/fonts/resource-han-rounded/jp.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Resource Han Rounded KR';
+  src: url('./assets/fonts/resource-han-rounded/kr.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+/* Palette from ../CrystalCode.Website, except the dark backgrounds (bg,
+   surface, raised, field), which are lifted so a long session is not read on
+   near-black. Before theme initialization the browser decides through
+   color-scheme; data-theme then pins the resolved scheme for each snapshot. */
+:root {
+  color-scheme: light dark;
+
+  /* A palette sets the --pal-* fills and the ink, accent, and button colors.
+     Everything below derives from them, so a palette cannot leave a line, a
+     hover, or a field in another palette's tint. The background-image layer reads the
+     --pal-* fills and makes the --site-* ones translucent. */
+  --pal-bg: light-dark(#eef1f4, #171a20);
+  --pal-surface: light-dark(#e7ebf0, #1c2027);
+  --pal-raised: light-dark(#dfe5eb, #232831);
+  /* Form control fill. The shadcn default put the border color at 30% over the
+     page, which reads as flat gray on the blue-black background. */
+  --pal-field: light-dark(transparent, #1d2128);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #252a33);
+
+  --site-bg: var(--pal-bg);
+  --site-surface: var(--pal-surface);
+  --site-raised: var(--pal-raised);
+  --site-field: var(--pal-field);
+  --site-field-hover: var(--pal-field-hover);
+  --site-ink: light-dark(#10151c, #ebe8e3);
+  --site-muted: light-dark(#4f5c6b, #b7b3ac);
+  --site-faint: light-dark(#66717d, #8b929d);
+  --site-line: light-dark(color-mix(in srgb, var(--site-ink) 12%, transparent), color-mix(in srgb, var(--site-ink) 14%, transparent));
+  --site-line-strong: light-dark(color-mix(in srgb, var(--site-ink) 22%, transparent), color-mix(in srgb, var(--site-ink) 24%, transparent));
+  /* Edge of an input or checkbox. WCAG 1.4.11 wants 3:1 against the page; the
+     decorative lines above are deliberately fainter. */
+  --site-control-line: light-dark(color-mix(in srgb, var(--site-ink) 50%, transparent), color-mix(in srgb, var(--site-ink) 42%, transparent));
+  --site-accent: light-dark(#2f628d, #a9c9e8);
+  --site-button-bg: light-dark(#10151c, #ebe8e3);
+  --site-button-ink: light-dark(#eef1f4, #0c0d10);
+  --site-tint: light-dark(color-mix(in srgb, var(--site-ink) 3%, transparent), color-mix(in srgb, var(--site-ink) 2%, transparent));
+  --site-hover: color-mix(in srgb, var(--site-ink) 6%, transparent);
+  --site-warn: light-dark(#7a5314, #e6c38a);
+  --site-warn-line: color-mix(in srgb, var(--site-warn) 45%, transparent);
+  --site-error: light-dark(#a8361b, #f0a58f);
+  --site-ok: light-dark(#2d6a4f, #8fcfae);
+  --site-menu-shadow: 0 18px 40px light-dark(rgb(38 55 74 / 0.18), rgb(0 0 0 / 0.45));
+
+  --sans: 'Archivo', 'Noto Sans', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans HK',
+    'Noto Sans JP', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'Noto Sans Mono', 'Noto Sans SC', 'Noto Sans TC',
+    ui-monospace, monospace;
+
+  --radius: 0.5rem;
+  --custom-background-image: none;
+  --background-blur: 0px;
+  --acrylic-opacity: 0.76;
+  --panel-blur: 16px;
+
+  /* shadcn-vue tokens, mapped onto the site palette. */
+  --background: var(--site-bg);
+  --foreground: var(--site-ink);
+  --card: var(--site-surface);
+  --card-foreground: var(--site-ink);
+  --popover: var(--site-raised);
+  --popover-foreground: var(--site-ink);
+  --primary: var(--site-button-bg);
+  --primary-foreground: var(--site-button-ink);
+  --secondary: var(--site-raised);
+  --secondary-foreground: var(--site-ink);
+  --muted: var(--site-surface);
+  /* Light faint text is 4.4:1 on the page, under the 4.5:1 that small hints need. */
+  --muted-foreground: light-dark(var(--site-muted), var(--site-faint));
+  --accent: var(--site-hover);
+  --accent-foreground: var(--site-ink);
+  --destructive: light-dark(#b3321a, #f0907a);
+  --border: var(--site-line);
+  --input: var(--site-control-line);
+  --ring: var(--site-accent);
+  --chart-1: var(--site-accent);
+  --chart-2: var(--site-ok);
+  --chart-3: var(--site-warn);
+  --chart-4: var(--site-error);
+  --chart-5: var(--site-faint);
+  --sidebar: var(--site-surface);
+  --sidebar-foreground: var(--site-ink);
+  --sidebar-primary: var(--site-button-bg);
+  --sidebar-primary-foreground: var(--site-button-ink);
+  --sidebar-accent: var(--site-hover);
+  --sidebar-accent-foreground: var(--site-ink);
+  --sidebar-border: var(--site-line);
+  --sidebar-ring: var(--site-accent);
+}
+
+/* The canvas stays opaque. A translucent page color would blend with the
+   browser's default white and wash out the dark theme. */
+html {
+  background-color: var(--pal-bg);
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+body::before {
+  position: fixed;
+  z-index: 0;
+  inset: calc(-1 * var(--background-blur));
+  background-image: var(--custom-background-image);
+  background-position: center;
+  background-size: cover;
+  filter: blur(var(--background-blur));
+  pointer-events: none;
+  content: '';
+}
+
+@media (max-width: 767px) {
+  :root[data-ink-artwork] body::before {
+    background-position: 88% center;
+  }
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+/* Only fills that are panels turn translucent. Text, lines, and the primary
+   button keep their colors so they stay readable over any image. */
+:root[data-background='on'] {
+  --site-bg: color-mix(in srgb, var(--pal-bg) calc(var(--acrylic-opacity) * 100%), transparent);
+  --site-surface: color-mix(in srgb, var(--pal-surface) calc(var(--acrylic-opacity) * 100%), transparent);
+  --site-raised: color-mix(in srgb, var(--pal-raised) calc(var(--acrylic-opacity) * 100%), transparent);
+  --site-field: color-mix(in srgb, var(--pal-field) calc(var(--acrylic-opacity) * 100%), transparent);
+  --site-field-hover: color-mix(in srgb, var(--pal-field-hover) calc(var(--acrylic-opacity) * 100%), transparent);
+}
+
+:root[data-background='on'] .acrylic-panel {
+  background-color: var(--site-bg);
+}
+
+:root[data-background='on'] .child-fullscreen:not([data-moving]) {
+  background-color: transparent;
+}
+
+/* Keep the original artwork and scene running behind the child reader.
+   The mobile panel and its overlay are portalled outside the session shell. */
+body:has(.child-fullscreen[data-state='open']:not([data-moving])) :is(.session-shell, .mobile-panel, .mobile-panel-overlay) {
+  visibility: hidden;
+}
+
+/* The connect page header is clear until the form scrolls up to it; then it
+   blurs what is behind it. The page is static, so this does not flicker. */
+:root[data-background='on'] .connect-header.is-lifted {
+  backdrop-filter: blur(var(--panel-blur));
+}
+
+/* A control that floats over live text, such as the jump-to-latest button, is
+   translucent like the panels but blurs what is directly behind it, or the
+   text shows through. It is small, so the repaint cost is negligible. */
+:root[data-background='on'] .acrylic-float {
+  backdrop-filter: blur(var(--panel-blur));
+}
+
+/* A popup sits over a page the overlay has already darkened, so a
+   translucent fill reads as muddy gray. Give its content and everything inside
+   it the opaque palette. The shadcn tokens are resolved at :root, so they are
+   restated here. */
+:root[data-background='on'] :is(
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'],
+  [data-slot='sheet-content']:not(.child-fullscreen),
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='command']
+) {
+  --background: var(--pal-bg);
+  --card: var(--pal-surface);
+  --muted: var(--pal-surface);
+  --popover: var(--pal-raised);
+  --secondary: var(--pal-raised);
+  --site-field: var(--pal-field);
+  --site-field-hover: var(--pal-field-hover);
+}
+
+/* Color palettes. Each follows the Crystal ladder: three surface steps about
+   2 to 3 lightness points apart, near-black ink on light and a tinted
+   near-white on dark, and an accent that holds 4.5:1 on the raised surface.
+   Warning, error, and ok colors come from :root. */
+:root[data-palette='ocean'] {
+  --pal-bg: light-dark(#e8f3f5, #111d1e);
+  --pal-surface: light-dark(#e0eeef, #162325);
+  --pal-raised: light-dark(#d7e8ea, #1c2b2d);
+  --pal-field: light-dark(transparent, #162425);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #1c2b2d);
+  --site-ink: light-dark(#08181a, #e1eaeb);
+  --site-muted: light-dark(#476063, #abb7b8);
+  --site-faint: light-dark(#52686a, #8b9c9e);
+  --site-accent: light-dark(#00696f, #8dd2d6);
+  --site-button-bg: light-dark(#08181a, #e1eaeb);
+  --site-button-ink: light-dark(#e8f3f5, #050f11);
+}
+
+:root[data-palette='forest'] {
+  --pal-bg: light-dark(#ecf3ed, #161d17);
+  --pal-surface: light-dark(#e4ede6, #1b231c);
+  --pal-raised: light-dark(#dde8df, #222b24);
+  --pal-field: light-dark(transparent, #1c231d);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #222b24);
+  --site-ink: light-dark(#0e1810, #e3eae4);
+  --site-muted: light-dark(#4f6052, #aeb7b0);
+  --site-faint: light-dark(#59685c, #909c92);
+  --site-accent: light-dark(#33683d, #a6d1ab);
+  --site-button-bg: light-dark(#0e1810, #e3eae4);
+  --site-button-ink: light-dark(#ecf3ed, #090f0a);
+}
+
+/* Graphite is neutral gray with no hue, so its accent is the only tint and
+   reads as the ink color itself. */
+:root[data-palette='graphite'] {
+  --pal-bg: light-dark(#f1f2f3, #16181b);
+  --pal-surface: light-dark(#e6e8ea, #1c1e22);
+  --pal-raised: light-dark(#dbdee1, #24272c);
+  --pal-field: light-dark(transparent, #1e2125);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #282b31);
+  --site-ink: light-dark(#141517, #e8e8e6);
+  --site-muted: light-dark(#4f5257, #b3b5b8);
+  --site-faint: light-dark(#62666c, #8e9196);
+  --site-accent: light-dark(#444b55, #bcc4cf);
+  --site-button-bg: light-dark(#141517, #e8e8e6);
+  --site-button-ink: light-dark(#f1f2f3, #0d0e10);
+}
+
+/* Product themes. Crystal Intelligence is the Crystal palette under the
+   product's name, so it sets nothing and takes the :root values. Frontier
+   Intelligence is a warm ivory and clay look. The accent holds 4.5:1 on the
+   raised surface in both modes, and the button text holds 4.5:1 on its fill. */
+:root[data-palette='frontier-intelligence'] {
+  --pal-bg: light-dark(#faf9f5, #1f1e1d);
+  --pal-surface: light-dark(#f2f0e9, #262624);
+  --pal-raised: light-dark(#e8e6dc, #30302e);
+  --pal-field: light-dark(transparent, #2a2927);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #30302e);
+  --site-ink: light-dark(#141413, #faf9f5);
+  --site-muted: light-dark(#5c5a54, #c2c0b6);
+  --site-faint: light-dark(#68665f, #9c9a91);
+  --site-accent: light-dark(#a84b2a, #e08b6d);
+  --site-button-bg: light-dark(#a84b2a, #d97757);
+  --site-button-ink: light-dark(#faf9f5, #141413);
+}
+
+:root[data-palette='open-intelligence'] {
+  --pal-bg: light-dark(#ffffff, #212121);
+  --pal-surface: light-dark(#f7f7f7, #292929);
+  --pal-raised: light-dark(#ececec, #343434);
+  --pal-field: light-dark(transparent, #2e2e2e);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #343434);
+  --site-ink: light-dark(#171717, #f5f5f5);
+  --site-muted: light-dark(#535353, #c4c4c4);
+  --site-faint: light-dark(#646464, #ababab);
+  --site-accent: light-dark(#00684f, #70dfbb);
+  --site-button-bg: light-dark(#202020, #f5f5f5);
+  --site-button-ink: light-dark(#ffffff, #171717);
+}
+
+:root[data-palette='twin-stars'] {
+  --pal-bg: light-dark(#f8faff, #141725);
+  --pal-surface: light-dark(#edf2fc, #1b2032);
+  --pal-raised: light-dark(#e1e9fa, #272e46);
+  --pal-field: light-dark(transparent, #20263b);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #272e46);
+  --site-ink: light-dark(#151d36, #eff3ff);
+  --site-muted: light-dark(#434f6e, #c0c9e5);
+  --site-faint: light-dark(#56617c, #a2adcc);
+  --site-accent: light-dark(#344cbe, #a3bcff);
+  --site-button-bg: light-dark(#4054c9, #b3c5ff);
+  --site-button-ink: light-dark(#ffffff, #141b37);
+  --star-blue: light-dark(#086bd8, #65caff);
+  --star-violet: light-dark(#9233cf, #cc91ff);
+}
+
+/* Deep Sea Thought. Cool neutral gray surfaces with a single electric blue
+   accent. Only the accent carries hue; lines and hovers derive from the ink. */
+:root[data-palette='deep-sea-thought'] {
+  --pal-bg: light-dark(#f5f6f8, #17181c);
+  --pal-surface: light-dark(#eceef2, #1d1f24);
+  --pal-raised: light-dark(#e3e6eb, #272a31);
+  --pal-field: light-dark(transparent, #1f2127);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #272a31);
+  --site-ink: light-dark(#0f1218, #eceef3);
+  --site-muted: light-dark(#4b5565, #b0b6c3);
+  --site-faint: light-dark(#5b6575, #8d94a3);
+  --site-accent: light-dark(#3149d6, #8c9fff);
+  --site-button-bg: light-dark(#3d56e6, #8c9fff);
+  --site-button-ink: light-dark(#ffffff, #0f1218);
+}
+
+/* Deep Exploration. Paper-white surfaces by day and ink-teal black by night,
+   with a single turquoise accent. */
+:root[data-palette='deep-exploration'] {
+  --pal-bg: light-dark(#fbfaf4, #0b1819);
+  --pal-surface: light-dark(#f3f3ee, #112123);
+  --pal-raised: light-dark(#eaeae2, #17292c);
+  --pal-field: light-dark(transparent, #0f1e20);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #17292c);
+  --site-ink: light-dark(#091717, #e9f1ef);
+  --site-muted: light-dark(#4a5b5c, #a8bcbb);
+  --site-faint: light-dark(#5a6a6b, #86a0a0);
+  --site-accent: light-dark(#17707c, #3fc0cd);
+  --site-button-bg: light-dark(#1b6f7b, #3fc0cd);
+  --site-button-ink: light-dark(#fbfaf4, #071314);
+}
+
+/* Boundless Dark. True black and white with no hue at all. The accent is the
+   ink itself, so the only emphasis is contrast. */
+:root[data-palette='boundless-dark'] {
+  --pal-bg: light-dark(#ffffff, #000000);
+  --pal-surface: light-dark(#f4f4f4, #0a0a0a);
+  --pal-raised: light-dark(#e8e8e8, #161616);
+  --pal-field: light-dark(transparent, #0d0d0d);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #161616);
+  --site-ink: light-dark(#0a0a0a, #fafafa);
+  --site-muted: light-dark(#505050, #b0b0b0);
+  --site-faint: light-dark(#616161, #8a8a8a);
+  --site-accent: light-dark(#0a0a0a, #e6e6e6);
+  --site-button-bg: light-dark(#0a0a0a, #fafafa);
+  --site-button-ink: light-dark(#ffffff, #000000);
+}
+
+/* Ember Current. Cream by day and warm near-black by night, with an orange
+   accent that darkens to a burnt orange on light surfaces to keep 4.5:1. */
+:root[data-palette='ember-current'] {
+  --pal-bg: light-dark(#fffaf0, #151413);
+  --pal-surface: light-dark(#fbf0d8, #1c1a18);
+  --pal-raised: light-dark(#f5e6c3, #272320);
+  --pal-field: light-dark(transparent, #1a1816);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #272320);
+  --site-ink: light-dark(#1f1a12, #f6efe2);
+  --site-muted: light-dark(#5d513d, #bdb3a2);
+  --site-faint: light-dark(#6b5e47, #978d7d);
+  --site-accent: light-dark(#b23a00, #ff8a3d);
+  --site-button-bg: light-dark(#c23d00, #ff8a3d);
+  --site-button-ink: light-dark(#fffaf0, #1a1208);
+}
+
+/* Sakura. Day is blossom paper under plum-brown ink; night is an aubergine
+   dusk with lit pink. Every text pair holds 4.5:1 on the raised surface, and
+   the accent holds 5.2:1 on it by day. The finish below the palette is part
+   of the theme: a softer radius, rose-tinted shadows, a petal-colored
+   selection and scrollbar. */
+:root[data-palette='sakura'],
+:root[data-palette='pride'],
+:root[data-palette='sky-mirror'],
+:root[data-palette='lavender'][data-lavender-font='rounded'] {
+  --radius: 0.875rem;
+}
+
+:root[data-palette='sakura'] {
+  --pal-bg: light-dark(#fdf4f6, #1e111b);
+  --pal-surface: light-dark(#faecef, #281824);
+  --pal-raised: light-dark(#f6e2e6, #31202d);
+  --pal-field: light-dark(transparent, #2a1a27);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #31202d);
+  --site-ink: light-dark(#2c1822, #f4e8e9);
+  --site-muted: light-dark(#6a4f5a, #c8b4bd);
+  --site-faint: light-dark(#765a66, #ae97a1);
+  --site-accent: light-dark(#a4345b, #f7a0bd);
+  --site-button-bg: light-dark(#962750, #f7a0bd);
+  --site-button-ink: light-dark(#fdf4f6, #1e111b);
+
+  --site-menu-shadow: 0 18px 40px light-dark(rgb(164 52 91 / 0.18), rgb(0 0 0 / 0.5));
+  --shadow-xs: 0 1px 2px 0 color-mix(in srgb, var(--site-accent) 14%, transparent);
+  --shadow-sm: 0 1px 3px 0 color-mix(in srgb, var(--site-accent) 18%, transparent), 0 1px 2px -1px color-mix(in srgb, var(--site-accent) 14%, transparent);
+  --shadow-md: 0 4px 10px -2px color-mix(in srgb, var(--site-accent) 20%, transparent), 0 2px 4px -2px color-mix(in srgb, var(--site-accent) 14%, transparent);
+  --petal-a: light-dark(#fbd3de, #f7a0bd);
+  --petal-b: light-dark(#f2a6bd, #d9729a);
+}
+
+:root[data-palette='sakura'] ::selection {
+  background: color-mix(in srgb, var(--site-accent) 30%, transparent);
+}
+
+/* Pride. Pearl and lilac surfaces carry the ribbon palette into the UI.
+   Rose anchors actions in both modes, and blue trims the artwork and mark. */
+:root[data-palette='pride'] {
+  --pal-bg: light-dark(#fbf5fb, #201b33);
+  --pal-surface: light-dark(#f7edf7, #2a2340);
+  --pal-raised: light-dark(#e9eaf7, #2b2e49);
+  --pal-field: light-dark(transparent, #23263e);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 4%, transparent), #2b2e49);
+  --site-ink: light-dark(#28263b, #f8eef8);
+  --site-muted: light-dark(#514b65, #c9bfd6);
+  --site-faint: light-dark(#605674, #b9a9c6);
+  --site-accent: light-dark(#8f2c60, #ffc1d7);
+  --site-button-bg: light-dark(#8f2c60, #ffc1d7);
+  --site-button-ink: light-dark(#fff, #241a30);
+
+  --site-menu-shadow: 0 18px 40px light-dark(rgb(85 61 114 / 0.18), rgb(0 0 0 / 0.5));
+  --shadow-xs: 0 1px 2px 0 color-mix(in srgb, var(--pride-blue) 22%, transparent);
+  --shadow-sm: 0 1px 3px 0 color-mix(in srgb, var(--pride-blue) 26%, transparent), 0 1px 2px -1px color-mix(in srgb, var(--pride-pink) 24%, transparent);
+  --shadow-md: 0 4px 10px -2px color-mix(in srgb, var(--pride-blue) 28%, transparent), 0 2px 4px -2px color-mix(in srgb, var(--pride-pink) 24%, transparent);
+  --pride-blue: light-dark(#629fc7, #a4d8f1);
+  --pride-pink: light-dark(#ce77a0, #ffc1d7);
+  --pride-swirl: light-dark(#b7467c, #f49cc2);
+  --pride-swirl-outline: light-dark(#fff3fb, #3f244b);
+}
+
+:root[data-palette='pride'] ::selection {
+  background: color-mix(in srgb, var(--pride-pink) 45%, transparent);
+}
+
+/* Ink carries paper, pine soot, and a restrained vermilion seal into the UI. */
+:root[data-palette='ink'] {
+  --pal-bg: light-dark(#f3f0e5, #232526);
+  --pal-surface: light-dark(#eae7d9, #2b2d2f);
+  --pal-raised: light-dark(#e3e0d1, #333638);
+  --pal-field: light-dark(transparent, #27292b);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 5%, transparent), var(--pal-raised));
+  --site-ink: light-dark(#202d28, #f2ede0);
+  --site-muted: light-dark(#485952, #cac7bf);
+  --site-faint: light-dark(#4d5c54, #b8b4ad);
+  --site-accent: light-dark(#953e30, #f0a892);
+  --site-button-bg: light-dark(#2b4239, #e0dbcf);
+  --site-button-ink: light-dark(#fbf8ee, #232526);
+  --ink-wash: light-dark(#556d60, #aeb2b4);
+  --site-menu-shadow: 0 18px 40px light-dark(rgb(46 63 54 / 0.21), rgb(0 0 0 / 0.48));
+}
+
+:root[data-palette='ink'] ::selection {
+  background: color-mix(in srgb, var(--site-accent) 25%, transparent);
+}
+
+/* Frosted lilac paper by day and blue violet at dusk. */
+:root[data-palette='sky-mirror'] {
+  --sky-glint: light-dark(#3879bb, #e1f5ff);
+  --pal-bg: light-dark(#eef6ff, #101a35);
+  --pal-surface: light-dark(#e4f0ff, #152442);
+  --pal-raised: light-dark(#dceaff, #1d3154);
+  --pal-field: light-dark(transparent, #13243f);
+  --pal-field-hover: light-dark(#d8e9ff, #24395e);
+  --site-ink: light-dark(#0c2345, #f0f7ff);
+  --site-muted: light-dark(#243e65, #cee0f7);
+  --site-faint: light-dark(#365278, #acc6e5);
+  --site-accent: light-dark(#164897, #9edaff);
+  --site-button-bg: var(--site-accent);
+  --site-button-ink: light-dark(#fff, #102242);
+  --site-menu-shadow: 0 18px 40px light-dark(rgb(24 64 122 / 0.18), rgb(0 0 0 / 0.46));
+}
+
+:root[data-palette='lavender'] {
+  --pal-bg: light-dark(#f8f4fa, #20192c);
+  --pal-surface: light-dark(#f3edf7, #282036);
+  --pal-raised: light-dark(#eee6f4, #302742);
+  --pal-field: light-dark(transparent, #282036);
+  --pal-field-hover: light-dark(color-mix(in srgb, var(--site-ink) 5%, transparent), #302742);
+  --site-ink: light-dark(#302540, #f2eaf8);
+  --site-muted: light-dark(#554764, #ccbddb);
+  --site-faint: light-dark(#655472, #bfb0cf);
+  --site-accent: light-dark(#69428d, #cbb0f1);
+  --site-button-bg: var(--site-accent);
+  --site-button-ink: light-dark(#fcf8fd, #20192c);
+  --site-menu-shadow: 0 18px 40px light-dark(rgb(74 54 105 / 0.17), rgb(0 0 0 / 0.48));
+  --lavender-stem: light-dark(#4c6657, #a5b5a6);
+  --lavender-bud: light-dark(#76509a, #ad91cd);
+}
+
+:root[data-palette='lavender'] ::selection {
+  background: color-mix(in srgb, var(--site-accent) 26%, transparent);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+.child-reader .conv-column {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .child-fullscreen:not([data-moving]) {
+    transition: background-color 150ms ease-out;
+  }
+}
+
+/* The sheet stays opaque until it covers the entire viewport. */
+.child-reader[data-moving] {
+  overflow: clip;
+  background-color: var(--pal-bg);
+}
+
+.child-reader[data-moving] [data-transcript-scroll] {
+  position: absolute;
+  right: 0;
+  width: var(--reader-width);
+}
+
+::view-transition-group(root) {
+  animation-duration: 200ms;
+  animation-timing-function: ease;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root) {
+    animation-duration: 0s;
+  }
+}
+
+/* Han characters share code points across Chinese variants. Put the face for
+   the page language first so each locale draws its own glyph forms. */
+html:lang(zh-TW) {
+  --sans: 'Archivo', 'Noto Sans', 'Noto Sans TC', 'Noto Sans SC', 'Noto Sans HK',
+    'Noto Sans JP', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'Noto Sans Mono', 'Noto Sans TC', 'Noto Sans SC',
+    ui-monospace, monospace;
+}
+
+html:lang(ja) {
+  --sans: 'Archivo', 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans TC',
+    system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'Noto Sans Mono', 'Noto Sans JP', ui-monospace, monospace;
+}
+
+/* The shared rounded stack. Each region's face covers Latin, kana, and Han in its own
+   glyph forms, so the page language picks the first one and the rest follow as
+   fallbacks. English starts with the smallest face that has Latin, KR, so a
+   first English page does not download the largest file. A later face is
+   fetched only for a character the earlier ones lack. */
+:root:is([data-palette='sakura'][data-sakura-font='on'], [data-palette='pride'][data-pride-font='on'], [data-palette='sky-mirror'][data-sky-font='on'], [data-palette='lavender'][data-lavender-font='rounded']) {
+  --sans: 'Resource Han Rounded KR', 'Resource Han Rounded JP', 'Resource Han Rounded CN', 'Resource Han Rounded TW', 'Resource Han Rounded HK', 'Noto Sans', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans HK', 'Noto Sans JP', system-ui, sans-serif;
+  font-variation-settings: 'ROND' 100;
+}
+
+:root:is([data-palette='sakura'][data-sakura-font='on'], [data-palette='pride'][data-pride-font='on'], [data-palette='sky-mirror'][data-sky-font='on'], [data-palette='lavender'][data-lavender-font='rounded']):lang(zh-CN) {
+  --sans: 'Resource Han Rounded CN', 'Resource Han Rounded TW', 'Resource Han Rounded HK', 'Resource Han Rounded JP', 'Resource Han Rounded KR', 'Noto Sans', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans HK', 'Noto Sans JP', system-ui, sans-serif;
+}
+
+:root:is([data-palette='sakura'][data-sakura-font='on'], [data-palette='pride'][data-pride-font='on'], [data-palette='sky-mirror'][data-sky-font='on'], [data-palette='lavender'][data-lavender-font='rounded']):lang(ja) {
+  --sans: 'Resource Han Rounded JP', 'Resource Han Rounded KR', 'Resource Han Rounded CN', 'Resource Han Rounded TW', 'Resource Han Rounded HK', 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans HK', system-ui, sans-serif;
+}
+
+:root:is([data-palette='sakura'][data-sakura-font='on'], [data-palette='pride'][data-pride-font='on'], [data-palette='sky-mirror'][data-sky-font='on'], [data-palette='lavender'][data-lavender-font='rounded']):lang(zh-TW) {
+  --sans: 'Resource Han Rounded TW', 'Resource Han Rounded HK', 'Resource Han Rounded CN', 'Resource Han Rounded JP', 'Resource Han Rounded KR', 'Noto Sans', 'Noto Sans TC', 'Noto Sans SC', 'Noto Sans HK', 'Noto Sans JP', system-ui, sans-serif;
+}
+
+:root:is([data-palette='ink'][data-ink-font='on'], [data-palette='lavender'][data-lavender-font='serif']) {
+  --theme-serif-han: 'Songti SC', SimSun, 'Noto Serif CJK SC', 'Noto Sans SC';
+  --sans: var(--theme-serif-latin, Georgia), 'Times New Roman', var(--theme-serif-han), 'Noto Sans', serif;
+}
+
+:root[data-palette='lavender'][data-lavender-font='serif'] {
+  --theme-serif-latin: Baskerville, Georgia;
+}
+
+:root:is([data-palette='ink'][data-ink-font='on'], [data-palette='lavender'][data-lavender-font='serif']):lang(zh-TW) {
+  --theme-serif-han: 'Songti TC', PMingLiU, 'Noto Serif CJK TC', 'Noto Sans TC';
+}
+
+:root:is([data-palette='ink'][data-ink-font='on'], [data-palette='lavender'][data-lavender-font='serif']):lang(ja) {
+  --theme-serif-han: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Sans JP';
+}
+
+@theme inline {
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-field: var(--site-field);
+  --color-field-hover: var(--site-field-hover);
+  --color-ok: var(--site-ok);
+  --color-warn: var(--site-warn);
+  --color-faint: var(--site-faint);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  /* The native overlay scrollbar draws a gray track and a hard black thumb
+     over the palette. Chromium and Safari get a styled one; Firefox, which has
+     no pseudo-elements, gets the standard properties. The two must not mix:
+     in Chromium scrollbar-color replaces the pseudo-elements and made the bar
+     unclickable when it changed on hover. */
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      min-height: 2rem;
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background-color: color-mix(in srgb, var(--site-ink) 28%, transparent);
+      background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: color-mix(in srgb, var(--site-ink) 48%, transparent);
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--site-ink) 28%, transparent) transparent;
+    }
+  }
+
+  html {
+    @apply font-sans;
+    font-size: 16px;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-synthesis: none;
+    height: 100%;
+    /* The page is a fixed app shell. Only the panes inside it scroll, so a drag
+       on empty space must not rubber-band the whole view. */
+    overscroll-behavior: none;
+  }
+
+  body {
+    margin: 0;
+    height: 100%;
+    overscroll-behavior: none;
+    background: var(--site-bg);
+    color: var(--site-ink);
+  }
+
+  #app {
+    height: 100%;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--site-accent);
+    outline-offset: 2px;
+  }
+
+  /* Continuous-curvature corners wherever a rounded-* utility sets a radius.
+     A browser without corner-shape ignores this and keeps circular arcs. Fully
+     round controls stay circles. */
+  @supports (corner-shape: squircle) {
+    [class*='rounded-']:not([class*='rounded-full']) {
+      corner-shape: squircle;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Rendered Markdown. The tree is drawn with Vue elements, so these rules are
+   the only styling the text gets. */
+@layer components {
+  /* Conversation width. The column is centered by its side padding rather than
+     by max-width and auto margins, because padding can be transitioned and
+     max-width cannot go to none. The contained column is 48rem wide. */
+  .conv-column {
+    --pad: 1rem;
+    padding-inline: max(var(--pad), calc((100% - 48rem) / 2 + var(--pad)));
+    transition: padding-inline 0.25s ease;
+  }
+
+  .conv-composer {
+    --pad: 0.75rem;
+    padding-inline: max(var(--pad), calc((100% - 48rem) / 2));
+    transition: padding-inline 0.25s ease;
+  }
+
+  .conv-composer:not([data-full]) {
+    @media (min-width: 768px) {
+      --pad: 1rem;
+    }
+  }
+
+  .conv-column[data-full],
+  .conv-composer[data-full] {
+    padding-inline: var(--pad);
+
+    @media (min-width: 768px) {
+      --pad: 2rem;
+    }
+
+    @media (min-width: 1024px) {
+      --pad: 3rem;
+    }
+  }
+
+  .md {
+    overflow-wrap: anywhere;
+    line-height: 1.75;
+  }
+
+  .md > :first-child {
+    margin-top: 0;
+  }
+
+  /* A streaming reply ends in a blinking bar, so a pause in the text still reads
+     as the model working. The reduced-motion rule above stops the blink. */
+  .md-streaming > :last-child:not(pre):not(table):not(hr)::after {
+    content: '';
+    display: inline-block;
+    width: 0.5em;
+    height: 1.1em;
+    margin-left: 0.15em;
+    vertical-align: text-bottom;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: 0.55;
+    animation: md-caret 1s steps(1) infinite;
+  }
+
+  @keyframes md-caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* A block that arrives after the page has loaded eases in. History does not. */
+  .block-enter {
+    animation: block-enter 0.22s ease-out;
+  }
+
+  @keyframes block-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  .md > :last-child {
+    margin-bottom: 0;
+  }
+
+  .md p,
+  .md ul,
+  .md ol,
+  .md blockquote {
+    margin: 0.85em 0;
+  }
+
+  .md li {
+    margin: 0.3em 0;
+  }
+
+  .md ul {
+    list-style: disc;
+    padding-left: 1.4em;
+  }
+
+  .md ol {
+    list-style: decimal;
+    padding-left: 1.6em;
+  }
+
+  .md li > p {
+    margin: 0.25em 0;
+  }
+
+  .md h1,
+  .md h2,
+  .md h3,
+  .md h4,
+  .md h5,
+  .md h6 {
+    margin: 1.4em 0 0.5em;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .md h1 {
+    font-size: 1.35em;
+  }
+
+  .md h2 {
+    font-size: 1.2em;
+  }
+
+  .md h3 {
+    font-size: 1.08em;
+  }
+
+  .md blockquote {
+    border-left: 2px solid var(--site-line-strong);
+    padding-left: 0.9em;
+    color: var(--site-muted);
+  }
+
+  .md a {
+    color: var(--site-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .md :not(pre) > code {
+    border-radius: 4px;
+    background: var(--site-hover);
+    padding: 0.1em 0.35em;
+    font-family: var(--mono);
+    font-size: 0.875em;
+  }
+
+  .md hr {
+    margin: 1em 0;
+    border-color: var(--site-line);
+  }
+
+  .md-table {
+    margin: 0.8em 0;
+    overflow-x: auto;
+  }
+
+  .md table {
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+
+  .md th,
+  .md td {
+    border: 1px solid var(--site-line);
+    padding: 0.35em 0.7em;
+    text-align: left;
+  }
+
+  .md th {
+    background: var(--site-tint);
+    font-weight: 600;
+  }
+
+  .token {
+    color: var(--l);
+  }
+
+  .dark .token {
+    color: var(--d);
+  }
+}

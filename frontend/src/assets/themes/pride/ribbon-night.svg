@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".8">
+      <stop offset="0" stop-color="#182844" stop-opacity="1"/>
+      <stop offset=".36" stop-color="#20213e" stop-opacity="1"/>
+      <stop offset=".63" stop-color="#2a203e" stop-opacity="1"/>
+      <stop offset="1" stop-color="#43233f" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="pearl">
+      <stop offset="0" stop-color="#50456f" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#433558" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="azure" x2="1" y2="0">
+      <stop offset="0" stop-color="#518cd6" stop-opacity=".94"/>
+      <stop offset=".25" stop-color="#8ad5ff" stop-opacity=".74"/>
+      <stop offset=".45" stop-color="#5b86de" stop-opacity=".74"/>
+      <stop offset=".73" stop-color="#88ceff" stop-opacity=".77"/>
+      <stop offset="1" stop-color="#637ddd" stop-opacity=".97"/>
+    </linearGradient>
+    <linearGradient id="rose" x2="1" y2="0">
+      <stop offset="0" stop-color="#c45c98" stop-opacity=".88"/>
+      <stop offset=".23" stop-color="#f49ed0" stop-opacity=".92"/>
+      <stop offset=".5" stop-color="#e366ae" stop-opacity=".8"/>
+      <stop offset=".76" stop-color="#ffbddd" stop-opacity=".89"/>
+      <stop offset="1" stop-color="#bd599a" stop-opacity=".8"/>
+    </linearGradient>
+    <linearGradient id="silk" x2="1" y2="0">
+      <stop offset="0" stop-color="#dedfff" stop-opacity=".84"/>
+      <stop offset=".33" stop-color="#fff8ff" stop-opacity=".94"/>
+      <stop offset=".65" stop-color="#c4c7f5" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#fffaff" stop-opacity=".95"/>
+    </linearGradient>
+    <linearGradient id="sheen" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".76" stop-color="#ffffff" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1600" height="1000"/></clipPath>
+    <g id="wave">
+      <path fill="url(#azure)" opacity="0.45" d="M-60 118C393 214 422 -176 804 26 1030 146 1150 46 1240 -120L1270 -80C1160 72 1030 163 797 47 472 -115 300 205 -60 262Z"/>
+      <path fill="url(#sheen)" opacity="0.45" d="M-60 122.3C390.2 213.7 423.5 -174.2 803.8 26.6 1030 146.5 1150.3 46.8 1240.9 -118.8L1243.6 -115.2C1151.2 49.1 1030 148 803.2 28.5 428 -168.7 381.8 212.9 -60 135.3Z"/>
+      <path fill="url(#azure)" opacity="1" d="M-60 209C230 300 363 22 585 54 807 86 854 106 1040 -140L1100 -105C913 157 820 110 580 77 367 48 232 332 -60 281Z"/>
+      <path fill="url(#sheen)" opacity="1" d="M-60 211.2C230.1 301 363.1 22.8 584.9 54.7 807.4 86.7 855.8 107.5 1041.8 -138.9L1047.2 -135.8C861.1 112.1 808.6 88.9 584.4 56.8 363.5 25.1 230.2 303.8 -60 217.6Z"/>
+      <path fill="url(#rose)" opacity="1" d="M-60 278C237 332 367 39 585 74 803 109 912 152 1093 -105L1145 -100C945 164 793 163 587 109 381 55 250 352 -60 352Z"/>
+      <path fill="url(#sheen)" opacity="1" d="M-60 280.2C237.4 332.6 367.4 39.5 585.1 75 802.7 110.6 913 152.4 1094.6 -104.8L1099.2 -104.4C916 153.4 801.8 115.5 585.2 78.2 368.7 40.9 238.6 334.4 -60 286.9Z"/>
+      <path fill="url(#silk)" opacity="1" d="M-60 346C245 350 381 49 587 104 793 159 940 169 1145 -100L1182 -72C982 172 784 205 593 138 402 71 233 363 -60 414Z"/>
+      <path fill="url(#sheen)" opacity="1" d="M-60 348C244.6 350.4 381.6 49.7 587.2 105 792.7 160.4 941.3 169.1 1146.1 -99.2L1149.4 -96.6C945 169.4 791.9 164.5 587.7 108.1 383.5 51.6 243.6 351.6 -60 354.2Z"/>
+      <path fill="url(#rose)" opacity="1" d="M-60 410C230 366 402 63 593 133 784 203 982 171 1182 -72L1212 -49C1010 156 798 264 605 174 412 84 201 393 -60 479Z"/>
+      <path fill="url(#sheen)" opacity="1" d="M-60 412.1C229.1 366.8 402.3 63.6 593.4 134.2 784.4 204.8 982.8 170.6 1182.9 -71.3L1185.6 -69.2C985.4 169.2 785.7 210.3 594.4 137.9 403.2 65.5 226.5 369.2 -60 418.3Z"/>
+      <path fill="url(#azure)" opacity="1" d="M-60 474C201 391 412 77 605 169 798 261 1010 153 1212 -49L1262 -20C1057 118 825 315 614 209 403 103 166 434 -60 546Z"/>
+      <path fill="url(#sheen)" opacity="1" d="M-60 476.2C199.9 392.3 411.7 77.8 605.3 170.2 798.8 262.6 1011.4 151.9 1213.5 -48.1L1218 -45.5C1015.6 148.8 801.2 267.5 606.1 173.8 410.9 80.1 196.8 396.2 -60 482.6Z"/>
+      <path fill="url(#rose)" opacity="0.52" d="M-60 580C184 512 316 57 658 193 829 261 1070 279 1330 -95L1350 -77C1060 325 828 269 658 201 323 67 226 499 -60 600Z"/>
+      <path fill="url(#sheen)" opacity="0.52" d="M-60 580.6C185.3 511.6 316.2 57.3 658 193.2 829 261.2 1069.7 280.4 1330.6 -94.5L1332.4 -92.8C1068.8 284.5 828.9 262 658 194 316.8 58.2 189 510.4 -60 582.4Z"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1600" height="1000" fill="url(#paper)"/>
+    <ellipse cx="800" cy="500" rx="870" ry="600" fill="url(#pearl)"/>
+    <use href="#wave"/>
+    <use href="#wave" transform="translate(1600 1000) rotate(180) scale(.94 1.07)"/>
+  </g>
+</svg>
