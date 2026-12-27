@@ -6,8 +6,8 @@ A desktop application template that combines a Vue/TypeScript WebView with a Rus
 
 - The backend project is `TaruiApplication` in `backend/TaruiApplication`.
 - At startup, the Rust host uses `hostfxr` to initialize CLR and load the TaruiApplication bridge entry points.
-- The TaruiApplication project uses the standalone Bridge router through its own native adapter; it currently registers no routes, and the CrystalCode integration is the next step.
-- The Vue page still contains the removed demo's controls; they report errors until a module registers routes.
+- TaruiApplication registers Crystal Code session requests and an event stream through the in-process Bridge.
+- The Vue client still uses the Crystal Code Server web protocol. Desktop UI wiring is pending.
 - Android and iOS are not currently supported by this repository's .NET host/build scripts.
 
 ## Prerequisites for desktop development
@@ -29,7 +29,7 @@ pnpm install
 pnpm tauri:dev
 ```
 
-The first run prepares the configured runtime. Cargo's build script publishes the configured .NET backend projects before building Tauri. The app window shows the template page; the backend currently exposes only the bridge wiring, so the page's demo controls report errors until a module registers routes.
+The first run prepares the configured runtime. Cargo's build script publishes the configured .NET backend projects before building Tauri.
 
 For a release build:
 
@@ -61,7 +61,84 @@ dotnet build bridge.sln
 
 Backend projects are listed in `tauri/dotnet-backend.json`. `base` and `outputBase` are relative to `tauri/`; each project's `project` path is relative to `base`. Projects publish to `outputBase/{name}`. Add new projects to that list to include them in development and Tauri builds. Each project that should be callable through the sample bridge must register routes through `IBridgeModule`; listing a project alone does not expose its APIs.
 
-The `TaruiApplication` module currently registers no routes. The Bridge framework also provides notifications, batches, streaming, cancellation, and backend-published events.
+The desktop adapter requires the shared ASP.NET Core assemblies included in the `sdk` and `aspnetcore` runtime packages.
+
+### Crystal Code desktop routes
+
+`TaruiApplication` hosts one Crystal Code `ServerSession` per desktop host. The session uses the local Crystal home and provider configuration. Its Bridge adapter runs entirely in process and opens no listening socket.
+
+Send frames with the Tauri command `bridge_send` and read replies on `dotnet-bridge-frame`. Give each active call a unique string `id`. For example, open a workspace with a request frame like this.
+
+```json
+{"version":0,"type":"request","id":"open-1","method":"crystal.open","params":{"workspace":"/absolute/path/to/project"}}
+```
+
+1. `crystal.open` starts asynchronously so the client can answer startup questions. Include `resume` with a saved session ID to continue it. Use `crystal.status` to read the state and any launch error.
+2. Request `crystal.snapshot` and use its `lastSeq` as `after` in a `stream` frame for `crystal.events`. Each event carries the Crystal envelope in `params`. Use its `seq` for reconnection. On `resync`, fetch a fresh snapshot and subscribe again. A Bridge `cancel` frame with the stream ID ends that subscription.
+3. Answer pending snapshot interactions or `interaction.opened` events through `crystal.answer` with `{"id":"<interaction id>","answer":{"trust":true}}` for an approved workspace trust prompt. The answer object depends on the interaction kind.
+4. Once ready, send `crystal.input` with `{"text":"/help"}` or a message. Use `crystal.option` with string fields `id` and `value`, `crystal.interrupt` to stop a turn, and `crystal.recall` to recall queued input.
+5. Await `crystal.close` before switching workspaces. Host shutdown also closes the session.
+
+### Desktop operation catalog
+
+`crystal.info` returns the registered Bridge methods, supported event types, interaction kinds and slash commands. Desktop code calls managed handlers directly. The operation signatures below identify the shared Crystal Code implementations. The adapter builds their argument and result buffers in memory. Rust and the WebView exchange only Bridge frames.
+
+Use a flat JSON object for `params`. Supply route placeholders by name, together with the query or body fields used by that operation. Pass an empty object for parameterless methods. Supply a unique `clientRequestId` for each mutation that supports retries and reuse it when retrying the same action. A Bridge frame ID identifies one call. A request ID deduplicates an action within the session.
+
+- `crystal.input` accepts either `text` or an ordered `content` array. An example is `{"content":[{"type":"text","text":"Describe this"},{"type":"attachment","kind":"image","number":1}]}`. Use the same parts for `crystal.draft`.
+- `crystal.resources.upload` accepts `kind`, `name`, `base64` and optional `clientRequestId`. The kind is `image`, `audio`, `video` or `document`. Use the returned `kind` and `number` for `crystal.resources.get`. The result contains `mimeType` and either `base64` or `uri`.
+- `crystal.export` accepts `format` (`markdown` or `json`) and `system` (boolean). The result contains `fileName`, `mimeType` and `text`.
+- `crystal.interactions.resolve` takes the same `{id, answer}` object as `crystal.answer`. `crystal.options.set` accepts `{id, value, clientRequestId}`, supports boolean and string values and returns the updated catalog.
+- Desktop lifecycle methods cover health (`crystal.status`), event delivery (`crystal.events`), queue recall (`crystal.recall`) and shutdown (`crystal.close`). The embedded desktop client has admin access. The network-only ticket and token operations are excluded.
+
+| Bridge request | Shared Server operation |
+| --- | --- |
+| `crystal.info` | `GET /info` |
+| `crystal.snapshot` | `GET /snapshot` |
+| `crystal.session.stats` | `GET /session/stats` |
+| `crystal.stats` | `GET /stats` |
+| `crystal.input` | `POST /input` |
+| `crystal.interrupt` | `POST /interrupt` |
+| `crystal.queue.retract` | `POST /queue/retract` |
+| `crystal.mode` | `POST /mode` |
+| `crystal.verbose` | `POST /verbose` |
+| `crystal.draft` | `PUT /draft` |
+| `crystal.resources.upload` | `POST /resources/{kind}` |
+| `crystal.resources.get` | `GET /resources/{kind}/{number}` |
+| `crystal.quickPrompts` | `GET /quick-prompts` |
+| `crystal.quickPrompts.send` | `POST /quick-prompts/{name}/send` |
+| `crystal.side.cancel` | `POST /side/cancel` |
+| `crystal.side.clear` | `POST /side/clear` |
+| `crystal.children` | `GET /children` |
+| `crystal.children.get` | `GET /children/{id}` |
+| `crystal.export` | `GET /export` |
+| `crystal.interactions` | `GET /interactions` |
+| `crystal.interactions.resolve` | `POST /interactions/{id}` |
+| `crystal.sessions` | `GET /sessions` |
+| `crystal.sessions.category` | `PUT /sessions/{id}/category` |
+| `crystal.models` | `GET /models` |
+| `crystal.options` | `GET /options` |
+| `crystal.options.set` | `PUT /options/{id}` |
+| `crystal.agents` | `GET /agents` |
+| `crystal.skills` | `GET /skills` |
+| `crystal.mcp` | `GET /mcp` |
+| `crystal.plugins` | `GET /plugins` |
+| `crystal.bash.previews` | `GET /bash/previews` |
+| `crystal.tasks` | `GET /tasks` |
+| `crystal.tasks.logs` | `GET /tasks/{id}/logs` |
+| `crystal.estimators` | `GET /estimators` |
+| `crystal.estimator` | `GET /estimator` |
+| `crystal.estimator.set` | `PUT /estimator` |
+| `crystal.estimator.estimate` | `POST /estimator/estimate` |
+| `crystal.estimator.statistics` | `GET /estimator/statistics` |
+| `crystal.estimator.reset` | `DELETE /estimator/statistics` |
+| `crystal.pursue` | `GET /pursue` |
+| `crystal.pursue.checks` | `GET /pursue/checks` |
+| `crystal.pursue.checks.get` | `GET /pursue/checks/{id}` |
+| `crystal.pursue.configuration` | `GET /pursue/configuration` |
+| `crystal.pursue.limits.set` | `PUT /pursue/limits/{name}` |
+
+Run `dotnet run --file scripts/check-crystal-bridge.cs` to exercise the managed Bridge with a temporary workspace and isolated Crystal home. The check uses local slash commands and a one-pixel attachment. It compares the event catalog with Crystal Code and invokes every advertised method, including invalid-ID cases for absent tasks, children and saved sessions.
 
 ## Bundled .NET package
 
@@ -74,7 +151,7 @@ Edit `tauri/dotnet-runtime.json` to choose the exact version and one package:
 }
 ```
 
-`package` accepts `runtime`, `aspnetcore`, or `sdk`. The selection controls which official .NET files are bundled; CLR is still initialized through the Rust `hostfxr` host. When `package` is `sdk`, `version` must be an SDK version such as `11.0.101`; for `runtime` or `aspnetcore` it is a runtime version such as `11.0.1`. Backend projects are published framework-dependent, not self-contained.
+Use `sdk` or `aspnetcore` for TaruiApplication. Crystal Code Server uses the Microsoft.AspNetCore.App shared framework for its in-memory handlers. The `runtime` package is available for hosts that only need Microsoft.NETCore.App. The selection controls which official .NET files are bundled; CLR is still initialized through the Rust `hostfxr` host. When `package` is `sdk`, `version` must be an SDK version such as `11.0.101`; for `runtime` or `aspnetcore` it is a runtime version such as `11.0.1`. Backend projects are published framework-dependent, not self-contained.
 
 The wire codec is selected in `tauri/dotnet-bridge.json`:
 

@@ -1,0 +1,210 @@
+#:property PublishAot=false
+#:project ../backend/TaruiApplication/TaruiApplication.csproj
+
+using System.Text.Json;
+using Bridge;
+using Bridge.Contracts;
+using CrystalCode.Engine.Home;
+using CrystalCode.Server.Endpoints;
+using CrystalCode.Server.Wire;
+using TaruiApplication;
+
+var root = Directory.CreateTempSubdirectory("crystal-bridge-");
+var workspace = root.CreateSubdirectory("workspace").FullName;
+Environment.SetEnvironmentVariable(CrystalHome.EnvironmentVariableName, root.CreateSubdirectory("home").FullName);
+Environment.SetEnvironmentVariable("DEEPSEEK_API_KEY", "local-test-only");
+using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+var router = new BridgeRouter();
+var module = new TaruiApplicationModule();
+module.Register(router);
+
+var exercised = new HashSet<string> { "crystal.events" };
+async Task<JsonElement> Call(string method, object? args = null, int? expectedError = null)
+{
+    var request = new BridgeFrame
+    {
+        Type = "request", Id = Guid.NewGuid().ToString(), Method = "crystal." + method,
+        Params = JsonSerializer.SerializeToElement(args ?? new {})
+    };
+    BridgeFrame? reply = null;
+    await router.DispatchAsync(request, (frame, _) =>
+    {
+        reply = frame;
+        return ValueTask.CompletedTask;
+    }, timeout.Token);
+    exercised.Add(request.Method);
+    if (expectedError is not null)
+    {
+        Require(reply?.Error?.Message.StartsWith($"{expectedError} ", StringComparison.Ordinal) == true,
+            $"{method} expected {expectedError}, got {reply?.Error?.Message}");
+        return default;
+    }
+
+    if (reply?.Result is not { } result)
+    {
+        throw new InvalidOperationException($"{method} failed  {reply?.Error?.Message}");
+    }
+
+    return result;
+}
+
+void Require(bool condition, string message)
+{
+    if (!condition)
+    {
+        throw new InvalidOperationException(message);
+    }
+}
+
+try
+{
+    await Call("open", new { workspace });
+    var info = await Call("info");
+    var methods = info.GetProperty("operations").EnumerateArray().Select(item => item.GetString()!).ToHashSet();
+    var desktop = ServerEndpoints.Operations.Where(op => !op.Contains(" /auth/", StringComparison.Ordinal));
+    Require(methods.Count == desktop.Count() + 3, "Check the desktop operation list against ServerEndpoints.");
+    var types = info.GetProperty("eventTypes").EnumerateArray().Select(item => item.GetString()!).ToHashSet();
+    var expectedTypes = WireEvents.SessionTypes.Values.Where(type => type != "stream")
+        .Concat(WireEvents.StreamTypes.Values)
+        .Concat(ServerEndpoints.ServerEventTypes);
+    Require(types.SetEquals(expectedTypes), "Event catalog differs from Crystal Code.");
+    Require(methods.All(method => method.StartsWith("crystal.", StringComparison.Ordinal)), "Invalid Bridge method.");
+    var snapshot = await Call("snapshot");
+    var after = snapshot.GetProperty("lastSeq").GetInt64();
+    var events = new List<string>();
+    var sequence = after;
+    var stream = router.DispatchAsync(new BridgeFrame
+    {
+        Type = "stream", Id = "events", Method = "crystal.events",
+        Params = JsonSerializer.SerializeToElement(new { after })
+    }, (frame, _) =>
+    {
+        if (frame.Params is { } item)
+        {
+            var next = item.GetProperty("seq").GetInt64();
+            Require(next > sequence, "Non-increasing event sequence.");
+            sequence = next;
+            events.Add(item.GetProperty("type").GetString()!);
+        }
+        else
+        {
+            events.Add(frame.Type);
+        }
+        return ValueTask.CompletedTask;
+    }, timeout.Token);
+
+    while (true)
+    {
+        var status = await Call("status");
+        if (status.GetProperty("state").GetString() == "ready")
+        {
+            break;
+        }
+
+        Require(status.GetProperty("state").GetString() != "failed", status.ToString());
+        var pending = (await Call("interactions")).GetProperty("interactions");
+        foreach (var item in pending.EnumerateArray())
+        {
+            Require(item.GetProperty("kind").GetString() == "trust", "Unexpected startup interaction.");
+            await Call("answer", new { id = item.GetProperty("id"), answer = new { trust = true } });
+        }
+
+        await Task.Delay(25, timeout.Token);
+    }
+
+    foreach (var name in new[] { "session.stats", "stats", "sessions", "models", "options", "agents", "skills",
+        "mcp", "plugins", "tasks", "quickPrompts", "children", "bash.previews", "estimators", "estimator",
+        "estimator.statistics", "pursue", "pursue.configuration", "pursue.checks" })
+    {
+        await Call(name);
+    }
+
+    var unknown = new { id = "missing" };
+    await Call("quickPrompts.send", new { name = "missing" }, 404);
+    await Call("children.get", unknown, 404);
+    await Call("tasks.logs", new { id = "missing", offset = 0, limit = 50 }, 404);
+    await Call("pursue.checks.get", unknown, 404);
+    await Call("sessions.category", new { id = "missing", category = "archived" }, 409);
+    await Call("options.set", new { id = "missing", value = false }, 404);
+    await Call("interactions.resolve", new { id = "missing", answer = new {} }, 409);
+    await Call("option", new { id = "missing", value = "off" });
+    await Call("estimator.reset", null, 409);
+    var stats = await Call("stats", new { scope = "session", limit = 1 });
+    Require(stats.ValueKind == JsonValueKind.Object, "Invalid statistics.");
+    var active = (await Call("estimator")).GetProperty("active");
+    await Call("estimator.set", active);
+    await Call("mode", new { action = "cycle" });
+    await Call("mode", new { action = "set", name = "work" });
+    await Call("verbose", new { target = "tools", enabled = false });
+    await Call("pursue.limits.set", new { name = "model-calls", value = 5 });
+    await Call("queue.retract");
+    await Call("side.cancel");
+    await Call("side.clear");
+    await Call("interrupt");
+    await Call("recall");
+
+    const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    var upload = new { kind = "image", name = "test.png", base64 = png, clientRequestId = "attachment-1" };
+    var resource = await Call("resources.upload", upload);
+    var number = resource.GetProperty("number").GetInt32();
+    var retry = await Call("resources.upload", upload);
+    Require(retry.GetProperty("number").GetInt32() == number, "Duplicate upload.");
+    var retrieved = await Call("resources.get", new { kind = "image", number });
+    Require(retrieved.GetProperty("base64").GetString() == png, "Attachment bytes changed.");
+    await Call("draft", new { content = new object[] {
+        new { type = "text", text = "test" }, new { type = "attachment", kind = "image", number }
+    } });
+    await Call("draft", new { content = Array.Empty<object>() });
+    await Call("input", new { content = Array.Empty<object>() });
+    var help = new { text = "/help", clientRequestId = "help-1" };
+    await Call("input", help);
+    await Call("input", help);
+    await Call("estimator.estimate", new { text = "sample" });
+    var export = await Call("export", new { format = "json" });
+    Require(export.GetProperty("text").GetString()!.Length > 0, "Empty export.");
+    Require(export.GetProperty("fileName").GetString()!.Length > 0, "Missing export name.");
+    var reply = await Call("input", new { text = "/status" });
+    Require(reply.GetProperty("accepted").GetBoolean(), "Text command failed.");
+    await Call("close");
+    await stream;
+    Require(events.SkipLast(1).All(types.Contains), "Received an unadvertised event.");
+    Require(events.Count(item => item == "report.help") == 1, "Expected one help response.");
+    Require(events.Contains("server.closing") && events.Last() == "stream_end", "Event stream did not close.");
+    var resync = new List<string>();
+    await Call("open", new { workspace });
+    await router.DispatchAsync(new BridgeFrame
+    {
+        Type = "stream", Id = "expired", Method = "crystal.events",
+        Params = JsonSerializer.SerializeToElement(new { after = -1 })
+    }, (frame, _) =>
+    {
+        resync.Add(frame.Params?.GetProperty("type").GetString() ?? frame.Type);
+        return ValueTask.CompletedTask;
+    }, timeout.Token);
+    Require(resync.SequenceEqual(["resync", "stream_end"]), "Expired cursor did not request a snapshot.");
+    var cancelled = new TaskCompletionSource<BridgeFrame>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var subscription = router.DispatchAsync(new BridgeFrame
+    {
+        Type = "stream", Id = "live", Method = "crystal.events",
+        Params = JsonSerializer.SerializeToElement(new { after = 0 })
+    }, (frame, _) =>
+    {
+        if (frame.Error is not null)
+        {
+            cancelled.TrySetResult(frame);
+        }
+        return ValueTask.CompletedTask;
+    }, timeout.Token);
+    await router.DispatchAsync(new BridgeFrame { Type = "cancel", Id = "live" },
+        (_, _) => ValueTask.CompletedTask, timeout.Token);
+    await subscription;
+    Require((await cancelled.Task.WaitAsync(timeout.Token)).Error?.Code == "cancelled", "Stream cancellation failed.");
+    await Call("close");
+    Require(exercised.SetEquals(methods), $"Untested methods  {string.Join(", ", methods.Except(exercised))}");
+    Console.WriteLine($"Checked {methods.Count} Bridge methods and {events.Count} frames.");
+}
+finally
+{
+    await module.DisposeAsync();
+    root.Delete(recursive: true);
+}

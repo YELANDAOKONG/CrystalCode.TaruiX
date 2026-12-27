@@ -62,7 +62,7 @@ The Rust-to-.NET bridge codec and managed native host entrypoints are selected i
 
 ## Current backend and development workflow
 
-The backend project is `backend/TaruiApplication/TaruiApplication.csproj`. It provides the Bridge wiring: native host entry points, codec setup, and an `IBridgeModule` skeleton with no registered routes. The Vue UI uses the Bridge router through the TaruiApplication-owned native adapter. The CrystalCode integration is the next step.
+The backend project is `backend/TaruiApplication/TaruiApplication.csproj`. It owns the native Bridge adapter and the Crystal Code routes. The module reuses Crystal Code Server's session runner, interaction broker, snapshots, and event history in the embedded CLR. The desktop host owns session shutdown. Business requests use a fixed table of managed handlers from Crystal Code Server. Their ASP.NET Core request and response objects are local memory buffers. Session events flow directly from the session event hub into Bridge streams.
 
 Common commands:
 
@@ -74,7 +74,7 @@ Common commands:
 
 - The current template implements the .NET / CLR path only.
 - Java / JVM support is deferred. JNI hosting, JDK/JRE configuration, and Java project builds are not currently provided.
-- Multiple projects can be configured and built. Adding a project to the build list does not automatically expose its API to the frontend; each callable project must register a bridge module. The current `TaruiApplication` module registers no routes yet.
+- Multiple projects can be configured and built. Adding a project to the build list does not automatically expose its API to the frontend; each callable project must register a bridge module.
 - The Bridge is an in-process application API, not an IPC server or network WebSocket.
 
 ## Demonstration acceptance criteria
@@ -82,5 +82,4 @@ Common commands:
 1. On application startup, the Tauri host loads CLR and the `TaruiApplication` bridge host in-process.
 2. A Bridge frame sent from the frontend reaches the managed `BridgeRouter` and returns through the Tauri event channel.
 3. JSON or MessagePack can be selected for the Rust-to-.NET bridge; the template defaults to JSON.
-
-Route-level demonstrations (request/response calls, cancellable streams, notifications, and backend events) return once a module registers routes, starting with the CrystalCode integration.
+4. The managed backend can open a workspace, handle trust prompts, stream session events, and close the session through the in-process Bridge.

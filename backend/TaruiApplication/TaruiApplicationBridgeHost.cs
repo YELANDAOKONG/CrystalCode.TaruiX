@@ -9,6 +9,7 @@ namespace TaruiApplication;
 public static class TaruiApplicationBridgeHost
 {
     private static readonly object Gate = new();
+    private static TaruiApplicationModule? _module;
     private static IBridgeCodec? _codec;
     private static nint _sendToHost;
     private static nint _context;
@@ -32,9 +33,10 @@ public static class TaruiApplicationBridgeHost
             _sendToHost = sendToHost;
             _context = context;
             var codec = BridgeCodecFactory.Create((BridgeCodecKind)codecKind);
-            _codec = codec;
+            _module = new TaruiApplicationModule();
             var router = new BridgeRouter();
-            new TaruiApplicationModule(SendBytesAsync, codec).Register(router);
+            _module.Register(router);
+            _codec = codec;
             _router = router;
         }
 
@@ -44,43 +46,57 @@ public static class TaruiApplicationBridgeHost
     [UnmanagedCallersOnly(EntryPoint = "BridgeDispatch", CallConvs = [typeof(CallConvCdecl)])]
     public static unsafe int Dispatch(byte* payload, int payloadLength)
     {
-        if (payload is null || payloadLength <= 0 || _router is null)
+        if (payload is null || payloadLength <= 0)
         {
             return -1;
         }
 
         var frame = new byte[payloadLength];
         new ReadOnlySpan<byte>(payload, payloadLength).CopyTo(frame);
-        _ = Task.Run(() => DispatchFrameAsync(frame));
+        lock (Gate)
+        {
+            if (_router is not { } router || _codec is not { } codec)
+            {
+                return -1;
+            }
+
+            _ = Task.Run(() => DispatchFrameAsync(frame, router, codec));
+        }
+
         return 0;
     }
 
     [UnmanagedCallersOnly(EntryPoint = "BridgeShutdown", CallConvs = [typeof(CallConvCdecl)])]
     public static int Shutdown()
     {
+        TaruiApplicationModule? module;
         lock (Gate)
         {
+            module = _module;
+            _module = null;
             _router = null;
             _codec = null;
             _sendToHost = 0;
             _context = 0;
         }
 
-        return 0;
-    }
-
-    private static async Task DispatchFrameAsync(byte[] frame)
-    {
-        var router = _router;
-        var codec = _codec;
-        if (router is null || codec is null)
-        {
-            return;
-        }
-
         try
         {
-            await router.DispatchPayloadAsync(frame, codec, SendBytesAsync).ConfigureAwait(false);
+            module?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"Failed to close Crystal Code: {error.Message}");
+            return -1;
+        }
+    }
+
+    private static async Task DispatchFrameAsync(byte[] frame, BridgeRouter router, IBridgeCodec codec)
+    {
+        try
+        {
+            await router.DispatchPayloadAsync(frame, codec, (bytes, token) => SendBytesAsync(router, bytes, token)).ConfigureAwait(false);
         }
         catch (Exception error)
         {
@@ -88,12 +104,12 @@ public static class TaruiApplicationBridgeHost
         }
     }
 
-    private static unsafe ValueTask SendBytesAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
+    private static unsafe ValueTask SendBytesAsync(BridgeRouter router, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (Gate)
         {
-            if (_sendToHost == 0)
+            if (_router != router)
             {
                 return ValueTask.FromException(new OperationCanceledException("The bridge host is shutting down."));
             }

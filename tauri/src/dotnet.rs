@@ -470,12 +470,12 @@ fn compare_versions(left: &std::ffi::OsStr, right: &std::ffi::OsStr) -> Ordering
 
 #[cfg(test)]
 mod tests {
-    use super::RuntimeHost;
+    use super::{RuntimeHost, Value};
     use std::path::PathBuf;
     use std::time::Duration;
 
     #[test]
-    fn bridge_routes_request_response_and_stream_frames() {
+    fn crystal_session_routes_through_managed_bridge() {
         let runtime_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("resources")
             .join("dotnet")
@@ -484,48 +484,31 @@ mod tests {
 
         let runtime_host = RuntimeHost::start(&runtime_root, &runtime_config)
             .expect("failed to initialize CLR and load the configured bridge host");
-        runtime_host
-            .dispatch(&serde_json::json!({
-                "version": 0,
-                "type": "request",
-                "id": "hello-1",
-                "method": "example.message",
-                "params": { "msg": "你好 🌍" }
-            }))
-            .unwrap();
-        let response = runtime_host.take_frame(Duration::from_secs(2)).unwrap();
-        assert_eq!(response["type"], "response");
-        assert_eq!(response["result"]["message"], "Hello, 你好 🌍");
+        let request = |method: &str, params: Value| {
+            runtime_host
+                .dispatch(&serde_json::json!({
+                    "version": 0, "type": "request", "id": method,
+                    "method": method, "params": params
+                }))
+                .unwrap();
+            let frame = runtime_host.take_frame(Duration::from_secs(10)).unwrap();
+            assert_eq!(frame["id"], method);
+            frame
+        };
 
-        runtime_host
-            .dispatch(&serde_json::json!({
-                "version": 0,
-                "type": "notification",
-                "method": "example.counter.increment",
-                "params": {}
-            }))
-            .unwrap();
-        let event = runtime_host.take_frame(Duration::from_secs(2)).unwrap();
-        assert_eq!(event["type"], "event");
-        assert_eq!(event["method"], "example.counter.changed");
-        assert_eq!(event["params"]["value"], 1);
+        // Exercise loading the session dependencies without touching the user's Crystal home.
+        let invalid = request("crystal.open", serde_json::json!({"workspace": "relative"}));
+        assert_eq!(invalid["error"]["code"], "backend_error");
+        assert!(
+            invalid["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("workspace")
+        );
 
-        runtime_host
-            .dispatch(&serde_json::json!({
-                "version": 0,
-                "type": "stream",
-                "id": "progress-1",
-                "method": "example.progress",
-                "params": { "steps": 2 }
-            }))
-            .unwrap();
-        let first = runtime_host.take_frame(Duration::from_secs(2)).unwrap();
-        let second = runtime_host.take_frame(Duration::from_secs(2)).unwrap();
-        let ended = runtime_host.take_frame(Duration::from_secs(2)).unwrap();
-        assert_eq!(first["type"], "event");
-        assert_eq!(first["sequence"], 0);
-        assert_eq!(second["sequence"], 1);
-        assert_eq!(ended["type"], "stream_end");
+        let closed = request("crystal.close", serde_json::json!({}));
+        assert_eq!(closed["type"], "response");
+        assert_eq!(closed["result"]["closed"], true);
     }
 }
 
