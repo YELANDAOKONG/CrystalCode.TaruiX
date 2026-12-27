@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { server } from '@/app/server'
 import { showSessionPanel, setSessionPanel } from '@/composables/session-panel'
 import { childPanelMode, setChildPanelMode } from '@/composables/child-panel'
 import { compactMobileStatusBar, setCompactMobileStatusBar } from '@/composables/mobile-status-bar'
@@ -17,7 +16,6 @@ import ChoiceSelect from './ChoiceSelect.vue'
 import SessionPanelSettings from './SessionPanelSettings.vue'
 import SettingRow from './SettingRow.vue'
 import SettingsGroup from './SettingsGroup.vue'
-import HistorySettings from './HistorySettings.vue'
 
 const { locale, setLocale, locales } = useLocale()
 const { theme, colorMode, setTheme, setColorMode } = useTheme()
@@ -104,9 +102,6 @@ const childPanelOptions = () => [
         </div>
       </SettingRow>
     </SettingsGroup>
-
-    <!-- The page sizes only shape the desktop lists, and those exist while a local workspace is open. -->
-    <HistorySettings v-if="server.workspace.value" />
 
     <SettingsGroup :title="t('settings.group.titles')" scope="browser">
       <SettingRow :label="t('settings.pageTitle')" :help="t('settings.title.help')" label-for="set-title">

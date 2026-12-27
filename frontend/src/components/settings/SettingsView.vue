@@ -15,6 +15,7 @@ import ConversationSettings from './ConversationSettings.vue'
 import DeepExplorationSettings from './DeepExplorationSettings.vue'
 import ProductMarkSettings from './ProductMarkSettings.vue'
 import DeepSeaSettings from './DeepSeaSettings.vue'
+import HistorySettings from './HistorySettings.vue'
 import InkSettings from './InkSettings.vue'
 import SkyMirrorSettings from './SkyMirrorSettings.vue'
 import LavenderSettings from './LavenderSettings.vue'
@@ -33,6 +34,8 @@ const TABS = computed<(readonly [string, MessageKey])[]>(() => [
   ['conversation', 'settings.tab.conversation'],
   ['appearance', 'settings.tab.appearance'],
   ...(themeHasSettings.value ? ([['theme', 'settings.tab.theme']] as const) : []),
+  // The list page sizes only shape the desktop lists, and those exist while a local workspace is open.
+  ...(server.workspace.value ? ([['local', 'settings.tab.local']] as const) : []),
   ['server', 'settings.tab.server'],
 ])
 // Earlier builds saved `display` and `interface`. Their settings now live here.
@@ -45,6 +48,11 @@ const tab = ref(TABS.value.some(([id]) => id === saved) ? (saved as string) : 's
 // where the theme is chosen.
 watch(themeHasSettings, (has) => {
   if (!has && tab.value === 'theme') tab.value = 'appearance'
+})
+
+// Leaving a workspace while the local tab is open lands on Appearance.
+watch(() => server.workspace.value, (path) => {
+  if (!path && tab.value === 'local') tab.value = 'appearance'
 })
 
 watch(tab, (id) => savePreference('settings-tab', id))
@@ -94,6 +102,7 @@ watch(tab, (id) => savePreference('settings-tab', id))
           <TabsContent v-else-if="theme === 'deep-exploration'" value="theme" class="mt-0"><DeepExplorationSettings /></TabsContent>
           <TabsContent v-else-if="theme === 'boundless-dark'" value="theme" class="mt-0"><BoundlessDarkSettings /></TabsContent>
           <TabsContent v-else-if="theme === 'ember-current'" value="theme" class="mt-0"><EmberCurrentSettings /></TabsContent>
+          <TabsContent v-if="server.workspace.value" value="local" class="mt-0"><HistorySettings /></TabsContent>
           <TabsContent value="server" class="mt-0"><ServerSettings @leave="open = false" /></TabsContent>
         </div>
       </Tabs>

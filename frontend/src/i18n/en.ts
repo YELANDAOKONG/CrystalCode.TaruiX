@@ -644,6 +644,7 @@ export const en = {
   'settings.tab.conversation': 'Conversation',
   'settings.tab.appearance': 'Appearance',
   'settings.tab.server': 'Server',
+  'settings.tab.local': 'Local',
   'settings.readonly': 'This token can only observe. Changing settings needs the operate scope.',
   'settings.adminOnly': 'Needs the admin scope.',
   'settings.pending': 'Applies next turn: {value}',

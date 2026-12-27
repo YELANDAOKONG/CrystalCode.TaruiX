@@ -645,6 +645,7 @@ export const zhCn: Record<MessageKey, string> = {
   'settings.tab.conversation': '对话',
   'settings.tab.appearance': '外观',
   'settings.tab.server': '服务端',
+  'settings.tab.local': '本地',
   'settings.readonly': '此令牌只能观察，修改设置需要 operate 权限。',
   'settings.adminOnly': '需要 admin 权限。',
   'settings.pending': '下一轮生效：{value}',

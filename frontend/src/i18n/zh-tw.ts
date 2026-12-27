@@ -645,6 +645,7 @@ export const zhTw: Record<MessageKey, string> = {
   'settings.tab.conversation': '對話',
   'settings.tab.appearance': '外觀',
   'settings.tab.server': '伺服器',
+  'settings.tab.local': '本地',
   'settings.readonly': '此權杖只能觀察，修改設定需要 operate 權限。',
   'settings.adminOnly': '需要 admin 權限。',
   'settings.pending': '下一輪生效：{value}',

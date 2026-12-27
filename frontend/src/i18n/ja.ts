@@ -645,6 +645,7 @@ export const ja: Record<MessageKey, string> = {
   'settings.tab.conversation': '会話',
   'settings.tab.appearance': '外観',
   'settings.tab.server': 'サーバー',
+  'settings.tab.local': 'ローカル',
   'settings.readonly': 'このトークンは閲覧のみ可能です。設定を変更するには operate 権限が必要です。',
   'settings.adminOnly': 'admin 権限が必要です。',
   'settings.pending': '次のターンに適用：{value}',
