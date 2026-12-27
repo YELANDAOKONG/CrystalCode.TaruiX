@@ -113,6 +113,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
+        env:
+          # linuxdeploy's bundled strip (binutils 2.35) cannot read the
+          # .relr.dyn sections of Ubuntu 24.04 system libraries and fails
+          # AppImage bundling; NO_STRIP skips the strip pass instead.
+          NO_STRIP: "true"
         run: pnpm tauri build --target ${{ matrix.target }}
 
       - name: Archive bundles
