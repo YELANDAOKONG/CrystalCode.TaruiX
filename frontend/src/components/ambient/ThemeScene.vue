@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { windAt } from './mirror-wind'
-import { useDocumentVisibility, useMediaQuery } from '@vueuse/core'
+import { useDebounceFn, useDocumentVisibility, useMediaQuery } from '@vueuse/core'
 import { onMounted, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
 import { mirrorOptions, useSkyMirror } from '@/theme/themes/sky-mirror'
 import { isDark } from '@/theme/theme'
@@ -45,12 +45,19 @@ onMounted(() => {
       else useFallback()
     }).catch(useFallback)
   }
-  observer = new ResizeObserver(([entry]) => {
-    if (!entry) return
+  // Resizing the window fires the observer on every frame. Rebuilding the
+  // canvas buffers, the cloud layout, and the rain per frame would keep the
+  // whole window sluggish until the drag ends, so settle first and rebuild
+  // once; the stretched old canvas hides under the full-screen blur.
+  const applySize = useDebounceFn((entry: ResizeObserverEntry) => {
     const { width, height } = entry.contentRect
     // Limit the cost of the full-screen blur on large and high-density screens.
     const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt(2100000 / (width * height)))
-    size.value = { width: Math.round(width * scale), height: Math.round(height * scale) }
+    const next = { width: Math.round(width * scale), height: Math.round(height * scale) }
+    if (next.width !== size.value.width || next.height !== size.value.height) size.value = next
+  }, 150)
+  observer = new ResizeObserver(([entry]) => {
+    if (entry) applySize(entry)
   })
   watchEffect((cleanup) => {
     const element = canvas.value
