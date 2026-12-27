@@ -37,6 +37,7 @@ import type {
   PursueLimitName,
   SavedSession,
   SessionCategory,
+  SessionLaunchOptions,
   SkillsReport,
   IssuedToken,
   QuickPromptCatalog,
@@ -106,6 +107,7 @@ function createServer() {
     retry?: () => Promise<void>
   } | null>(null)
   let resumeTarget: string | undefined
+  let launchOptions: SessionLaunchOptions | undefined
 
   function showDesktopError(reason: NonNullable<typeof desktopError.value>['reason'], error: unknown,
     retry?: () => Promise<void>, path?: string) {
@@ -291,19 +293,20 @@ function createServer() {
     }
   }
 
-  async function openWorkspace(path: string, resume?: string, attach = false) {
+  async function openWorkspace(path: string, resume?: string, attach = false, options?: SessionLaunchOptions) {
     if (!desktop || closing.value || run) return
     desktopError.value = null
     target.value = null
     workspace.value = path
     resumeTarget = resume
+    launchOptions = options
     const current = workspaceClient(clientId)
     client = current
     run = new AbortController()
     const signal = run.signal
     phase.value = 'connecting'
     try {
-      if (!attach) await callBridge('crystal.open', { workspace: path, resume }, signal)
+      if (!attach) await callBridge('crystal.open', { workspace: path, resume, options }, signal)
       const result = await current.info(signal)
       if (signal.aborted) return
       info.value = result
@@ -318,7 +321,7 @@ function createServer() {
       const path = workspace.value
       const resume = model.sessionId ?? resumeTarget
       void leave().then(() => {
-        if (path && !workspace.value) showDesktopError('open', error, () => openWorkspace(path, resume), path)
+        if (path && !workspace.value) showDesktopError('open', error, () => openWorkspace(path, resume, false, launchOptions), path)
       })
       return
     }
@@ -544,6 +547,7 @@ function createServer() {
       }
       workspace.value = null
       resumeTarget = undefined
+      launchOptions = undefined
     }
     disconnect()
     remoteForm.value = false

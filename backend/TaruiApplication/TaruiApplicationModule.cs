@@ -210,9 +210,15 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
             throw new ArgumentException("resume must be a saved session ID.");
         }
 
-        var options = new ServerOptions
+        // Process-only launch overrides, mirroring the crystal CLI flags. An
+        // absent or null options keeps the saved configuration; unknown fields
+        // are ignored, so a newer front end stays compatible.
+        var launch = body.TryGetProperty("options", out var options) && options.ValueKind == JsonValueKind.Object
+            ? options.Deserialize<SessionLaunchOptions>(Json) ?? new SessionLaunchOptions()
+            : new SessionLaunchOptions();
+        var serverOptions = new ServerOptions
         {
-            Launch = new SessionLaunchRequest(new SessionLaunchOptions(), workspace, workspace,
+            Launch = new SessionLaunchRequest(launch, workspace, workspace,
                 Resume: resume is not null, ResumeTarget: resume)
             {
                 CreateSearchBackends = CreateSearchBackends
@@ -232,7 +238,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
             }
 
             await StopAsync();
-            var operations = new CrystalOperations(options, runtime, _services);
+            var operations = new CrystalOperations(serverOptions, runtime, _services);
             var session = operations.Session;
             _stop = new CancellationTokenSource();
             var lifetime = _stop.Token;

@@ -268,6 +268,124 @@ export interface Question {
   options: QuestionOption[]
 }
 
+/**
+ * Process-only session overrides a front end hands to `crystal.open`, mirroring
+ * the `crystal` CLI flags. They override the saved configuration for the opened
+ * session and are never written to disk. Every field is optional; an absent
+ * field keeps the saved value.
+ */
+export interface SessionLaunchOptions {
+  provider?: string
+  model?: string
+  home?: string
+  allowRead?: string[]
+  allowWrite?: string[]
+  approval?: string
+  approvalModel?: string
+  approvalProvider?: string
+  approvalModelId?: string
+  approvalThinking?: string
+  approvalTier?: string
+  approvalSpeed?: string
+  approvalContext?: string
+  extendedApproval?: string
+  extendedApprovalProvider?: string
+  extendedApprovalModelId?: string
+  extendedApprovalThinking?: string
+  extendedApprovalTier?: string
+  extendedApprovalSpeed?: string
+  extendedApprovalContext?: string
+  extendedApprovalTrigger?: string
+  extendedApprovalPrimary?: string
+  compactionModel?: string
+  compactionProvider?: string
+  compactionModelId?: string
+  compactionThinking?: string
+  compactionTier?: string
+  compactionSpeed?: string
+  compactionContext?: string
+  topic?: string
+  topicProvider?: string
+  topicModelId?: string
+  topicThinking?: string
+  topicTier?: string
+  topicSpeed?: string
+  topicContext?: string
+  pursueProvider?: string
+  pursueModelId?: string
+  pursueThinking?: string
+  pursueTier?: string
+  pursueSpeed?: string
+  pursueContext?: string
+  pursueCompactionProvider?: string
+  pursueCompactionModelId?: string
+  pursueCompactionThinking?: string
+  pursueCompactionTier?: string
+  pursueCompactionSpeed?: string
+  pursueCompactionContext?: string
+  /** Each entry is `name=number` or `name=unlimited`. */
+  pursueLimit?: string[]
+  imageModel?: string
+  imageProvider?: string
+  imageModelId?: string
+  imageThinking?: string
+  imageTier?: string
+  imageSpeed?: string
+  imageContext?: string
+  audioModel?: string
+  audioProvider?: string
+  audioModelId?: string
+  audioThinking?: string
+  audioTier?: string
+  audioSpeed?: string
+  audioContext?: string
+  videoModel?: string
+  videoProvider?: string
+  videoModelId?: string
+  videoThinking?: string
+  videoTier?: string
+  videoSpeed?: string
+  videoContext?: string
+  documentModel?: string
+  documentProvider?: string
+  documentModelId?: string
+  documentThinking?: string
+  documentTier?: string
+  documentSpeed?: string
+  documentContext?: string
+  plan?: boolean
+  work?: boolean
+  mode?: string
+  thinking?: string
+  context?: string
+  tier?: string
+  speed?: string
+  tokenEstimator?: string
+  tokenEstimatorPlugin?: string
+  promptSet?: string
+  promptAttachments?: string
+  promptAttachment?: string[]
+  agents?: string
+  agentsConcurrency?: number
+  agentsModelCalls?: string
+  agentsToolCalls?: string
+  agentsDuration?: string
+  skills?: string
+  externalTools?: string
+  mcp?: string
+  plugins?: string
+  rules?: string
+  theme?: string
+  workspaceTrust?: string
+  sessionStorage?: string
+  searchAllSessionStorages?: string
+  modelCalls?: string
+  toolCalls?: string
+  duration?: string
+  bashTimeout?: string
+  disableTool?: string[]
+}
+
 export type SessionCategory = 'interactive' | 'automation' | 'archived'
 
 export interface SessionSummary {
