@@ -141,7 +141,8 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
             }
 
             // Search the summary index, but only probe locks and serialize titles for the visible page.
-            var limit = Math.Clamp(size.GetInt32(), 1, 200);
+            var requested = size.GetInt32();
+            var limit = requested == -1 ? history.Count : Math.Clamp(requested, 1, 500);
             var offset = body.TryGetProperty("offset", out var skip) ? Math.Max(0, skip.GetInt32()) : 0;
             var hidden = body.TryGetProperty("hidden", out var paths)
                 ? paths.Deserialize<HashSet<string>>() ?? [] : new HashSet<string>();

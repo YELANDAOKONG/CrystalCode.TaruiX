@@ -2,6 +2,8 @@ import type { MessageKey } from './en'
 
 export const zhCn: Record<MessageKey, string> = {
   'desktop.listSettings': '列表设置',
+  'desktop.loadAll': '所有',
+  'desktop.loadAllWarning': '条目较多时，一次加载全部可能导致界面卡顿。',
   'desktop.pageHint': '首次显示和每次加载的条目数',
   'desktop.moreProjects': '加载更多项目（剩余 {count}）',
   'desktop.moreSessions': '加载更多会话（剩余 {count}）',
@@ -28,7 +30,7 @@ export const zhCn: Record<MessageKey, string> = {
   'desktop.chatgptHint': '请打开新版桌面应用，然后重试此工作区。',
   'desktop.open': '打开文件夹',
   'desktop.remote': '远程',
-  'desktop.connect': '连接远程服务器…',
+  'desktop.connect': '连接远程服务器',
   'desktop.recent': '最近的工作区',
   'desktop.forget': '从最近记录中移除',
   'desktop.back': '返回工作区',

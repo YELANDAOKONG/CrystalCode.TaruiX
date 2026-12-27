@@ -94,6 +94,15 @@ try
     var first = await Call("history", new { limit = 20 });
     Require(first.GetProperty("projects").GetArrayLength() == 9 && first.GetProperty("total").GetInt32() == 302
         && first.GetProperty("rows").GetArrayLength() == 20, "History page must retain all project and category counts.");
+    foreach (var limit in new[] { 200, 300, 500 })
+    {
+        var page = await Call("history", new { limit });
+        Require(page.GetProperty("rows").GetArrayLength() == Math.Min(limit, 302), $"Wrong page size for {limit}.");
+    }
+    var unlimited = await Call("history", new { limit = -1 });
+    Require(unlimited.GetProperty("rows").GetArrayLength() == 302, "Load all stopped at the page limit.");
+    var filtered = await Call("history", new { limit = -1, query = savedId });
+    Require(filtered.GetProperty("rows").GetArrayLength() == 1, "Load all ignored the query.");
     var last = await Call("history", new { limit = 20, offset = 300 });
     Require(last.GetProperty("rows").GetArrayLength() == 2, "Wrong last page.");
     Require(store.TryLock(savedId, out var held), "Could not lock saved session.");

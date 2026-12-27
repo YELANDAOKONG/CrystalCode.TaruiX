@@ -2,6 +2,8 @@ import type { MessageKey } from './en'
 
 export const ja: Record<MessageKey, string> = {
   'desktop.listSettings': 'リスト設定',
+  'desktop.loadAll': 'すべて',
+  'desktop.loadAllWarning': '件数が多い場合、一括で読み込むと画面の動作が遅くなることがあります。',
   'desktop.pageHint': '初回と追加読み込み時の表示件数',
   'desktop.moreProjects': 'プロジェクトをさらに読み込む（残り{count}件）',
   'desktop.moreSessions': 'セッションをさらに読み込む（残り{count}件）',
@@ -28,7 +30,7 @@ export const ja: Record<MessageKey, string> = {
   'desktop.chatgptHint': '最新のデスクトップアプリでワークスペースを開き直してください。',
   'desktop.open': 'フォルダーを開く',
   'desktop.remote': 'リモート',
-  'desktop.connect': 'リモートサーバーに接続…',
+  'desktop.connect': 'リモートサーバーに接続',
   'desktop.recent': '最近のワークスペース',
   'desktop.forget': '履歴から削除',
   'desktop.back': 'ワークスペースに戻る',

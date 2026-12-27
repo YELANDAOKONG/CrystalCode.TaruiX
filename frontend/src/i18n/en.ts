@@ -1,6 +1,8 @@
 // English is the source language. Every other table is typed against these keys.
 export const en = {
   'desktop.listSettings': 'List settings',
+  'desktop.loadAll': 'All',
+  'desktop.loadAllWarning': 'Loading many items at once may slow down the app.',
   'desktop.pageHint': 'Items shown initially and on each additional page',
   'desktop.moreProjects': 'Load more projects ({count} left)',
   'desktop.moreSessions': 'Load more sessions ({count} left)',
@@ -27,7 +29,7 @@ export const en = {
   'desktop.chatgptHint': 'Open the latest desktop build, then retry the same workspace.',
   'desktop.open': 'Open folder',
   'desktop.remote': 'Remote',
-  'desktop.connect': 'Connect to a remote server…',
+  'desktop.connect': 'Connect to a remote server',
   'desktop.recent': 'Recent workspaces',
   'desktop.forget': 'Remove from recents',
   'desktop.back': 'Back to workspaces',

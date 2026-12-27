@@ -5,11 +5,13 @@ import { callBridge } from '@/connection/desktop'
 import type { SessionCategory } from '@/protocol/types'
 import { loadPreference, savePreference } from '@/connection/storage'
 
-export const pageSizes = [5, 10, 20, 30, 50, 100]
+export const loadAll = -1
+export const projectSizes = [5, 10, 20, 30, loadAll]
+export const sessionSizes = [5, 10, 20, 30, 50, 100, 200, 300, 500, loadAll]
 
-function preference(key: string, fallback: number) {
+function preference(key: string, fallback: number, sizes: number[]) {
   const saved = Number(loadPreference(key))
-  const value = ref(pageSizes.includes(saved) ? saved : fallback)
+  const value = ref(sizes.includes(saved) ? saved : fallback)
   watch(value, size => {
     try {
       savePreference(key, String(size))
@@ -20,8 +22,8 @@ function preference(key: string, fallback: number) {
   return value
 }
 
-export const projectPageSize = preference('desktop-project-count', 10)
-export const sessionPageSize = preference('desktop-session-count', 20)
+export const projectPageSize = preference('desktop-project-count', 10, projectSizes)
+export const sessionPageSize = preference('desktop-session-count', 20, sessionSizes)
 
 export function usePage<T>(items: Readonly<Ref<T[]>>, size: Ref<number>) {
   const limit = ref(size.value)
@@ -29,10 +31,11 @@ export function usePage<T>(items: Readonly<Ref<T[]>>, size: Ref<number>) {
   function reset() {
     limit.value = size.value
   }
+  const visible = computed(() => limit.value === loadAll ? items.value : items.value.slice(0, limit.value))
   return {
-    visible: computed(() => items.value.slice(0, limit.value)),
-    remaining: computed(() => Math.max(0, items.value.length - limit.value)),
-    more() { limit.value += size.value },
+    visible,
+    remaining: computed(() => items.value.length - visible.value.length),
+    more() { if (limit.value !== loadAll) limit.value += size.value },
     reset,
   }
 }
@@ -62,7 +65,7 @@ export function useHistory(workspace: Readonly<Ref<string>>, local = false) {
   const filter = ref('')
   const loading = ref(true)
 
-  const category = ref<SessionCategory | 'any'>('any')
+  const category = ref<SessionCategory | 'any'>('interactive')
   const list = useTemplateRef<HTMLElement>('list')
   let timer: ReturnType<typeof setTimeout>
   let request = 0
