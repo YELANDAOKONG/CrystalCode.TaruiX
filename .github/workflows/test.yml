@@ -49,9 +49,11 @@ jobs:
 
       # .gitmodules uses SSH URLs; the submodule repositories are public,
       # so rewrite them to HTTPS for the runner's token-less checkout.
+      # The rewrite must be global: the submodule clone runs as a child
+      # git process that does not inherit the superproject's local config.
       - name: Checkout submodules
         run: |
-          git config url."https://github.com/".insteadOf "git@github.com:"
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
 
       - name: Setup pnpm
