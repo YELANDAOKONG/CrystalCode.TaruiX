@@ -51,9 +51,9 @@ function disconnect(): void {
 }
 
 const confirmLeave = ref(false)
-function leave(): void {
+function leave() {
   emit('leave')
-  void server.leave()
+  return server.leave()
 }
 </script>
 

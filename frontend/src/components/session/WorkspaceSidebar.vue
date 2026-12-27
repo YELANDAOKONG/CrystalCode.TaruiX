@@ -10,7 +10,7 @@ import { t } from '@/i18n'
 import SessionSearch from './SessionSearch.vue'
 import SessionCategories from './SessionCategories.vue'
 
-const emit = defineEmits<{ home: []; select: [] }>()
+const emit = defineEmits<{ select: [] }>()
 const model = server.model
 const switching = ref(false)
 const workspace = computed(() => model.chrome?.workspace || server.workspace.value || '')
@@ -42,7 +42,7 @@ const navigation = useSessionNavigation()
 
 <template>
   <nav class="flex min-h-0 flex-1 flex-col gap-3 px-2 py-3 text-[13px]" :aria-label="t('desktop.sessions')">
-    <Button variant="ghost" class="h-8 w-fit max-w-[90%] justify-start font-normal" :disabled="server.closing.value" @click="navigation.request('close', () => emit('home'))">
+    <Button variant="ghost" class="h-8 w-fit max-w-[90%] justify-start font-normal" :disabled="server.closing.value" @click="navigation.request('close', server.leave)">
       <ArrowLeft />{{ t('desktop.workspaces') }}
     </Button>
     <div class="flex items-center gap-2 px-2">

@@ -5,6 +5,7 @@ import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
   AlertDialogFooter, AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
+import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@vueuse/core'
 import { server } from '@/app/server'
@@ -29,7 +30,8 @@ import PanelContent from './PanelContent.vue'
 import StatusBar from './StatusBar.vue'
 import Transcript from './Transcript.vue'
 
-const { pending, title, description, confirm } = provideSessionNavigation()
+const { pending, title, description, cancel, confirm } = provideSessionNavigation()
+const { closing } = server
 const model = server.model
 const { phase, retryIn, waitingState } = server
 
@@ -154,10 +156,6 @@ const banner = computed(() => {
 
   return waitingState.value ? t('banner.waiting', { state: serverStateLabel(waitingState.value) }) : null
 })
-function returnHome() {
-  historyOpen.value = false
-  void server.leave()
-}
 </script>
 
 <template>
@@ -186,15 +184,18 @@ function returnHome() {
       </aside>
     </div>
     <StatusBar :narrow="!wide" @open-session="openSession" />
-    <AlertDialog :open="!!pending" @update:open="!$event && (pending = null)">
-      <AlertDialogContent>
+    <AlertDialog :open="!!pending" @update:open="!$event && cancel()">
+      <AlertDialogContent @escape-key-down="closing && $event.preventDefault()">
         <AlertDialogHeader>
           <AlertDialogTitle>{{ title }}</AlertDialogTitle>
           <AlertDialogDescription>{{ description }}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
-          <Button @click="confirm">{{ title }}</Button>
+          <AlertDialogCancel :disabled="closing">{{ t('common.cancel') }}</AlertDialogCancel>
+          <Button :disabled="closing" :aria-busy="closing" @click="confirm">
+            <Spinner v-if="closing" aria-hidden="true" />
+            {{ closing ? t('banner.state.closing') : title }}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -205,7 +206,7 @@ function returnHome() {
           <SheetTitle>{{ t('desktop.sessions') }}</SheetTitle>
           <SheetDescription>{{ t('desktop.recent') }}</SheetDescription>
         </SheetHeader>
-        <WorkspaceSidebar @home="returnHome" @select="historyOpen = false" />
+        <WorkspaceSidebar @select="historyOpen = false" />
       </SheetContent>
     </Sheet>
 
