@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { server } from '@/app/server'
 import ProblemToaster from '@/components/common/ProblemToaster.vue'
 import DesktopErrorDialog from '@/components/connect/DesktopErrorDialog.vue'
@@ -14,6 +15,17 @@ import { t } from '@/i18n'
 
 const { scene } = useAppearance()
 const showSession = computed(() => ['live', 'reconnecting', 'closed'].includes(server.phase.value))
+const page = computed(() => {
+  if (showSession.value) return SessionView
+  if (server.starting.value) return null
+  return server.desktop && !server.remoteForm.value ? WorkspaceView : ConnectView
+})
+const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+const direction = ref('page-forward')
+watch(page, (next, previous) => {
+  direction.value = next === WorkspaceView || previous === SessionView ? 'page-back' : 'page-forward'
+})
+
 // Keep the idle particles mounted while the first snapshot is loading.
 const idle = computed(() => !showSession.value || !server.model.loaded || server.model.conversation.length === 0)
 const { titleSetting } = useTitleSetting()
@@ -66,9 +78,11 @@ watchEffect(() => {
 </script>
 
 <template>
-  <SessionView v-if="showSession" />
-  <WorkspaceView v-else-if="server.desktop && !server.remoteForm.value && !server.starting.value" />
-  <ConnectView v-else-if="!server.starting.value" />
+  <div class="h-dvh overflow-clip">
+    <Transition :name="direction" :css="server.desktop && !reducedMotion" @before-leave="el => el.setAttribute('inert', '')">
+      <component :is="page" v-if="page" />
+    </Transition>
+  </div>
   <DesktopErrorDialog v-if="server.desktopError.value" />
   <ProblemToaster />
   <Teleport to="body">
@@ -76,3 +90,30 @@ watchEffect(() => {
   </Teleport>
   <ThemeEffects :idle="idle" />
 </template>
+
+<style scoped>
+.page-forward-enter-active,
+.page-back-enter-active {
+  transition: opacity 200ms ease-out, transform 220ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.page-forward-leave-active,
+.page-back-leave-active {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease-in, transform 160ms ease-in;
+}
+
+.page-forward-enter-from,
+.page-back-leave-to {
+  opacity: 0;
+  transform: translateX(20px);
+}
+
+.page-back-enter-from,
+.page-forward-leave-to {
+  opacity: 0;
+  transform: translateX(-20px);
+}
+</style>
