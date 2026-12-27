@@ -10,7 +10,7 @@ export const en = {
   'desktop.leaveWarning': 'Leave this session? Unsent changes may be lost.',
   'desktop.switchBusy': 'Switching sessions interrupts the current work. Continue?',
   'desktop.new': 'New session',
-  'desktop.projects': 'Projects',
+  'desktop.projects': 'Recent projects',
   'desktop.all': 'All projects',
   'desktop.sessions': 'Recent sessions',
   'desktop.workspaces': 'Workspaces',

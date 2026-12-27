@@ -11,7 +11,7 @@ export const zhTw: Record<MessageKey, string> = {
   'desktop.leaveWarning': '要離開目前的工作階段嗎？未送出的內容可能會遺失。',
   'desktop.switchBusy': '切換工作階段會中斷目前的工作。確定要繼續嗎？',
   'desktop.new': '新增工作階段',
-  'desktop.projects': '專案',
+  'desktop.projects': '最近的專案',
   'desktop.all': '所有專案',
   'desktop.sessions': '最近的工作階段',
   'desktop.workspaces': '工作區',

@@ -11,7 +11,7 @@ export const ja: Record<MessageKey, string> = {
   'desktop.leaveWarning': '現在のセッションを離れますか？未送信の内容が失われる場合があります。',
   'desktop.switchBusy': 'セッションを切り替えると現在の作業が中断されます。続けますか？',
   'desktop.new': '新しいセッション',
-  'desktop.projects': 'プロジェクト',
+  'desktop.projects': '最近のプロジェクト',
   'desktop.all': 'すべてのプロジェクト',
   'desktop.sessions': '最近のセッション',
   'desktop.workspaces': 'ワークスペース',

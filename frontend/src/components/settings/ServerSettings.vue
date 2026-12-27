@@ -7,7 +7,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { useSessionNavigation } from '@/composables/session-navigation'
 import { server } from '@/app/server'
-import HistorySettings from './HistorySettings.vue'
 import AdminPanel from '@/components/session/AdminPanel.vue'
 import { Button } from '@/components/ui/button'
 import { t, type MessageKey } from '@/i18n'
@@ -74,8 +73,6 @@ function leave() {
         </template>
       </dl>
     </section>
-
-    <HistorySettings v-if="server.workspace.value" />
 
     <section v-if="sections.build.length" aria-labelledby="build-heading" class="space-y-2">
       <h3 id="build-heading" class="text-sm font-medium">{{ t('settings.server.section.build') }}</h3>

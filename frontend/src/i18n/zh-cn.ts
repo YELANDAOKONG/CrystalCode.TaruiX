@@ -11,7 +11,7 @@ export const zhCn: Record<MessageKey, string> = {
   'desktop.leaveWarning': '要离开当前会话吗？未发送的内容可能会丢失。',
   'desktop.switchBusy': '切换会话会中断当前任务。确定要继续吗？',
   'desktop.new': '新建会话',
-  'desktop.projects': '项目',
+  'desktop.projects': '最近项目',
   'desktop.all': '所有项目',
   'desktop.sessions': '最近会话',
   'desktop.workspaces': '工作区',
