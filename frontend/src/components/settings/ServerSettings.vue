@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref } from 'vue'
 import { LogOut } from '@lucide/vue'
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
+} from '@/components/ui/alert-dialog'
 import { server } from '@/app/server'
 import AdminPanel from '@/components/session/AdminPanel.vue'
 import { Button } from '@/components/ui/button'
@@ -32,8 +36,17 @@ const started = computed(() => {
 })
 
 function disconnect(): void {
+  if (server.desktop && (server.model.turnActive || server.model.queue.length || server.model.interactions.length)) {
+    confirmLeave.value = true
+    return
+  }
+  leave()
+}
+
+const confirmLeave = ref(false)
+function leave(): void {
   emit('leave')
-  server.disconnect()
+  void server.leave()
 }
 </script>
 
@@ -43,7 +56,7 @@ function disconnect(): void {
       <h3 id="conn-heading" class="text-sm font-medium">{{ t('settings.server.section.connection') }}</h3>
       <dl class="grid grid-cols-[7.5rem_1fr] gap-x-4 gap-y-1.5 text-sm">
         <dt class="text-muted-foreground">{{ t('settings.server.connected') }}</dt>
-        <dd class="min-w-0 font-mono text-xs leading-5 break-all">{{ server.target.value?.url }}</dd>
+        <dd class="min-w-0 font-mono text-xs leading-5 break-all">{{ server.workspace.value ?? server.target.value?.url }}</dd>
         <template v-if="started">
           <dt class="text-muted-foreground">{{ t('settings.server.started') }}</dt>
           <dd class="min-w-0 text-sm break-words">{{ started.when }} <span class="text-muted-foreground">({{ started.uptime }})</span></dd>
@@ -75,10 +88,22 @@ function disconnect(): void {
       </dl>
     </section>
 
-    <Button variant="outline" class="h-10 sm:h-9" @click="disconnect">
+    <Button variant="outline" class="h-10 sm:h-9" :disabled="server.closing.value" @click="disconnect">
       <LogOut class="size-4" />
-      {{ t('settings.server.disconnect') }}
+      {{ server.workspace.value ? t('desktop.close') : t('settings.server.disconnect') }}
     </Button>
-    <AdminPanel />
+    <AlertDialog v-model:open="confirmLeave">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ server.workspace.value ? t('desktop.close') : t('settings.server.disconnect') }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ server.workspace.value ? t('desktop.busyLocal') : t('desktop.busyRemote') }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
+          <AlertDialogAction @click="leave">{{ t('common.confirm') }}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    <AdminPanel v-if="!server.workspace.value" />
   </div>
 </template>

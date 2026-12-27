@@ -7,7 +7,7 @@ A desktop application template that combines a Vue/TypeScript WebView with a Rus
 - The backend project is `TaruiApplication` in `backend/TaruiApplication`.
 - At startup, the Rust host uses `hostfxr` to initialize CLR and load the TaruiApplication bridge entry points.
 - TaruiApplication registers Crystal Code session requests and an event stream through the in-process Bridge.
-- The Vue client still uses the Crystal Code Server web protocol. Desktop UI wiring is pending.
+- Desktop startup opens the local workspace picker. The More menu offers a remote server connection. The browser client retains its existing connection form.
 - Android and iOS are not currently supported by this repository's .NET host/build scripts.
 
 ## Prerequisites for desktop development
@@ -72,6 +72,10 @@ Send frames with the Tauri command `bridge_send` and read replies on `dotnet-bri
 ```json
 {"version":0,"type":"request","id":"open-1","method":"crystal.open","params":{"workspace":"/absolute/path/to/project"}}
 ```
+
+The desktop home page asks `crystal.history` for recent interactive session summaries before opening a workspace. The picker and session sidebar use saved IDs to resume conversations. On startup failure, the desktop dialog keeps the workspace and saved ID available for retry.
+
+The desktop host registers the built-in ChatGPT authentication integration alongside the provider connections. Existing Crystal login records are shared with the CLI. Rebuild the managed host and restart the desktop process after changing built-in registrations.
 
 1. `crystal.open` starts asynchronously so the client can answer startup questions. Include `resume` with a saved session ID to continue it. Use `crystal.status` to read the state and any launch error.
 2. Request `crystal.snapshot` and use its `lastSeq` as `after` in a `stream` frame for `crystal.events`. Each event carries the Crystal envelope in `params`. Use its `seq` for reconnection. On `resync`, fetch a fresh snapshot and subscribe again. A Bridge `cancel` frame with the stream ID ends that subscription.

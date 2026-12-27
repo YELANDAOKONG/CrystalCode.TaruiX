@@ -12,9 +12,11 @@
   "app": {
     "windows": [
       {
-        "title": "tauri-app",
-        "width": 800,
-        "height": 600
+        "title": "Crystal Code",
+        "width": 1160,
+        "height": 760,
+        "minWidth": 560,
+        "minHeight": 450
       }
     ],
     "security": {

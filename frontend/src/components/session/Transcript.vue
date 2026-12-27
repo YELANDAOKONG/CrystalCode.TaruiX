@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ArrowDown, CircleAlert } from '@lucide/vue'
+import LogoMark from '@/components/common/LogoMark.vue'
 import { server } from '@/app/server'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -98,6 +99,11 @@ watch(isEmpty, (empty) => { if (empty) void nextTick(toBottom) })
           <Spinner />
           {{ t('session.loading') }}
         </p>
+        <div v-else-if="isEmpty && server.workspace.value" class="flex flex-col items-center gap-2 pt-[clamp(1rem,13dvh,9rem)] pb-6 text-center">
+          <LogoMark crystal class="mb-3 size-14! text-[var(--site-accent)]" />
+          <h1 class="text-xl font-semibold tracking-tight">{{ t('desktop.new') }}</h1>
+          <p dir="ltr" class="text-muted-foreground max-w-full truncate font-mono text-xs" :title="server.workspace.value">{{ server.workspace.value }}</p>
+        </div>
         <div v-else-if="isEmpty" class="flex flex-col items-center gap-3 py-16">
           <RotatingCube class="text-muted-foreground" />
           <p class="text-muted-foreground text-center text-sm">{{ t('session.empty') }}</p>

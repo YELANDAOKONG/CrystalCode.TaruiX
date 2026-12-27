@@ -1,6 +1,25 @@
 mod dotnet;
 
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
+
+#[tauri::command]
+async fn choose_workspace(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .blocking_pick_folder()
+            .map(|folder| {
+                folder
+                    .into_path()
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .map_err(|error| error.to_string())
+            })
+            .transpose()
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
 
 #[tauri::command]
 fn bridge_send(
@@ -21,7 +40,8 @@ pub fn run() {
     let app = tauri::Builder::default()
         .manage(runtime_host)
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![bridge_send])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![bridge_send, choose_workspace])
         .setup(|app| {
             app.state::<dotnet::RuntimeHost>()
                 .set_app_handle(app.handle().clone())

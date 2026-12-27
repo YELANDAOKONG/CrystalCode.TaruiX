@@ -4,7 +4,9 @@ using System.Text.Json;
 using Bridge;
 using Bridge.Modules;
 
+using CrystalCode.Authentication;
 using CrystalCode.Connections;
+using CrystalCode.Engine.Home;
 using CrystalCode.Engine.Launch;
 using CrystalCode.Engine.Plugins;
 using CrystalCode.Engine.Sessions;
@@ -23,7 +25,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
 
     internal static readonly string[] NativeMethods =
     [
-        "crystal.open", "crystal.close", "crystal.status", "crystal.events",
+        "crystal.open", "crystal.close", "crystal.status", "crystal.events", "crystal.history",
         "crystal.answer", "crystal.recall", "crystal.option"
     ];
 
@@ -39,6 +41,8 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
     public void Register(BridgeRouter router)
     {
         ConnectionsHost.Register();
+        AuthenticationHost.Register();
+        router.RegisterRequest("crystal.history", HistoryAsync);
         router.RegisterRequest("crystal.open", OpenAsync);
         router.RegisterRequest("crystal.close", CloseAsync);
         router.RegisterRequest("crystal.status", (_, _) => Result(Status(Current)));
@@ -97,6 +101,32 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
 
     private SessionRunner Runner => Current is { State: ServerState.Ready, Runner: { } runner }
         ? runner : throw new InvalidOperationException("The session is not ready.");
+
+    // Home only reads saved metadata. Opening a session (and any trust prompt)
+    // is deferred until the operator chooses a workspace or conversation.
+    private static async ValueTask<JsonElement> HistoryAsync(JsonElement _, CancellationToken token)
+    {
+        return await Task.Run(() =>
+        {
+            var store = SessionLauncher.OpenSessionStore(new SessionLaunchOptions());
+            var history = store.List()
+                .Where(item => item.Category == SessionCategory.Interactive && item.UserTurns > 0)
+                .Take(300)
+                .Select(item =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    return new
+                    {
+                        item.Id,
+                        item.Workspace,
+                        title = item.Title.Length > 256 ? item.Title[..256] : item.Title,
+                        item.UpdatedUtc,
+                        locked = store.IsLocked(item.Id)
+                    };
+                });
+            return Element(history);
+        }, token);
+    }
 
     private async ValueTask<JsonElement> OpenAsync(JsonElement body, CancellationToken token)
     {

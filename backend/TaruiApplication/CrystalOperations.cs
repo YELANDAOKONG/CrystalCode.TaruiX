@@ -210,6 +210,10 @@ internal sealed class CrystalOperations : IEndpointRouteBuilder
         if (method == "crystal.info")
         {
             var info = JsonNode.Parse(payload)!.AsObject();
+            var routes = Methods.ToDictionary(pair => pair.Value, pair => pair.Key);
+            routes["GET /health"] = "crystal.status";
+            routes["POST /recall"] = "crystal.recall";
+            info["bridgeRoutes"] = JsonSerializer.SerializeToNode(routes);
             info["operations"] = JsonSerializer.SerializeToNode(Methods.Keys.Concat(TaruiApplicationModule.NativeMethods));
             return JsonSerializer.SerializeToElement(info);
         }

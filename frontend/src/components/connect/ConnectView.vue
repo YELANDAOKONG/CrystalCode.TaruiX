@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
-import { Check, Clipboard, Eye, EyeOff, X } from '@lucide/vue'
+import { ArrowLeft, Check, Clipboard, Eye, EyeOff, X } from '@lucide/vue'
 import LogoMark from '@/components/common/LogoMark.vue'
 import LanguageMenu from '@/components/common/LanguageMenu.vue'
 import ThemeMenu from '@/components/common/ThemeMenu.vue'
@@ -126,7 +126,11 @@ async function copyServerCommand(): Promise<void> {
   <div class="connect-page flex h-dvh flex-col overflow-y-auto" @scroll.passive="measureHeader">
     <header ref="headerEl" class="connect-header flex shrink-0 items-center justify-between" :class="{ 'is-lifted': headerLifted }">
       <div class="flex items-center gap-2.5">
-        <LogoMark />
+        <Button v-if="server.desktop" variant="ghost" size="icon" :disabled="busy"
+          :aria-label="t('desktop.back')" :title="t('desktop.back')" @click="server.toggleRemote(false)">
+          <ArrowLeft />
+        </Button>
+        <LogoMark v-else />
         <span class="text-[15px] font-semibold">{{ t('app.name') }}</span>
       </div>
       <div class="flex items-center gap-1">

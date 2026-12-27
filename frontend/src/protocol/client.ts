@@ -482,6 +482,7 @@ export class CrystalClient {
     try {
       response = await this.fetcher(this.options.baseUrl + path, init)
     } catch (error) {
+      if (error instanceof ProtocolError) throw error
       if (error instanceof DOMException && error.name === 'TimeoutError') {
         throw new ProtocolError('network', 'The server did not answer in time.')
       }

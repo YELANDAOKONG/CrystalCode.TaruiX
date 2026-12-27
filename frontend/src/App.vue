@@ -2,6 +2,8 @@
 import { computed, watchEffect } from 'vue'
 import { server } from '@/app/server'
 import ProblemToaster from '@/components/common/ProblemToaster.vue'
+import DesktopErrorDialog from '@/components/connect/DesktopErrorDialog.vue'
+import WorkspaceView from '@/components/connect/WorkspaceView.vue'
 import ConnectView from '@/components/connect/ConnectView.vue'
 import ThemeScene from '@/components/ambient/ThemeScene.vue'
 import { useAppearance } from '@/theme/appearance'
@@ -55,7 +57,7 @@ watchEffect(() => {
     else if (server.model.interactions.length) parts.push(t('title.attention'))
     if (sessionTitle.value) parts.push(sessionTitle.value)
   } else {
-    parts.push(t('title.connect'))
+    parts.push(server.desktop && !server.remoteForm.value ? t('desktop.open') : t('title.connect'))
   }
 
   parts.push('Crystal Code')
@@ -65,7 +67,9 @@ watchEffect(() => {
 
 <template>
   <SessionView v-if="showSession" />
+  <WorkspaceView v-else-if="server.desktop && !server.remoteForm.value && !server.starting.value" />
   <ConnectView v-else-if="!server.starting.value" />
+  <DesktopErrorDialog v-if="server.desktopError.value" />
   <ProblemToaster />
   <Teleport to="body">
     <ThemeScene v-if="scene" :key="scene" :scene="scene" />

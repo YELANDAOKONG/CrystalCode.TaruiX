@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ChartNoAxesCombined, Download, Ellipsis, Languages, LibraryBig, ListTodo, Moon, PanelRight, Settings, Sun, SunMoon } from '@lucide/vue'
+import { ChartNoAxesCombined, Download, Ellipsis, Languages, LibraryBig, ListTodo, Moon, PanelLeft, PanelRight, Settings, Sun, SunMoon } from '@lucide/vue'
 import AnalyticsWindow from '@/components/report/AnalyticsWindow.vue'
 import { server } from '@/app/server'
 import LanguageMenu from '@/components/common/LanguageMenu.vue'
@@ -25,10 +25,10 @@ import { useHeaderTitleSetting } from '@/composables/header-title'
 import { t, useLocale, type Locale } from '@/i18n'
 import { useTheme, type ColorMode } from '@/theme/theme'
 
-defineProps<{ panelOpen: boolean }>()
+defineProps<{ panelOpen: boolean; historyOpen: boolean }>()
 const analytics = ref(false)
 const hasAnalytics = computed(() => server.can('GET /stats'))
-const emit = defineEmits<{ togglePanel: []; openSettings: []; openCatalog: []; openTasks: [] }>()
+const emit = defineEmits<{ togglePanel: []; toggleHistory: []; openSettings: []; openCatalog: []; openTasks: [] }>()
 
 const { locale, setLocale, locales } = useLocale()
 const { colorMode, setColorMode } = useTheme()
@@ -60,7 +60,13 @@ async function download(format: 'markdown' | 'json'): Promise<void> {
 
 <template>
   <header class="acrylic-panel flex h-12 shrink-0 items-center gap-1 border-b pr-1 pl-3 md:gap-2 md:pr-3">
-    <LogoMark class="mr-2 hidden size-5 shrink-0 sm:block" />
+    <Button v-if="server.workspace.value" variant="ghost" size="icon" class="size-8"
+      :title="t('desktop.toggle')" :aria-label="t('desktop.toggle')" :aria-expanded="historyOpen" @click="emit('toggleHistory')">
+      <PanelLeft />
+    </Button>
+    <LogoMark v-else class="mr-2 hidden size-5 shrink-0 sm:block" />
+    <span v-if="server.desktop && server.target.value" class="max-w-[30%] truncate rounded-md bg-accent px-2 py-1 text-xs font-medium"
+      :title="server.target.value.url">{{ t('desktop.remote') }} · {{ server.target.value.address.host }}</span>
     <div class="min-w-0 flex-1">
       <!-- The topic is the server's text, shown as received and only as text.
            With a topic the header keeps two lines, so the workspace moves to the tooltip. -->

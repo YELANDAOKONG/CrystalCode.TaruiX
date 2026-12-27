@@ -5,6 +5,7 @@ using System.Text.Json;
 using Bridge;
 using Bridge.Contracts;
 using CrystalCode.Engine.Home;
+using CrystalCode.Engine.Plugins;
 using CrystalCode.Server.Endpoints;
 using CrystalCode.Server.Wire;
 using TaruiApplication;
@@ -58,11 +59,14 @@ void Require(bool condition, string message)
 
 try
 {
+    Require(PluginRegistry.CreateBuiltIn().FindIntegration("chatgpt") is not null,
+        "The desktop host must register ChatGPT before opening a workspace.");
+    await Call("history");
     await Call("open", new { workspace });
     var info = await Call("info");
     var methods = info.GetProperty("operations").EnumerateArray().Select(item => item.GetString()!).ToHashSet();
     var desktop = ServerEndpoints.Operations.Where(op => !op.Contains(" /auth/", StringComparison.Ordinal));
-    Require(methods.Count == desktop.Count() + 3, "Check the desktop operation list against ServerEndpoints.");
+    Require(methods.Count == desktop.Count() + 4, "Check the desktop operation list against ServerEndpoints.");
     var types = info.GetProperty("eventTypes").EnumerateArray().Select(item => item.GetString()!).ToHashSet();
     var expectedTypes = WireEvents.SessionTypes.Values.Where(type => type != "stream")
         .Concat(WireEvents.StreamTypes.Values)

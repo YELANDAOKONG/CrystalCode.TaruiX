@@ -1,3 +1,4 @@
+import { callBridge, desktop, workspaceClient } from '@/connection/desktop'
 import type { Estimator } from '@/protocol/estimator'
 import { computed, ref, shallowReactive, shallowRef } from 'vue'
 import { baseUrl } from '@/connection/address'
@@ -7,6 +8,8 @@ import { parseConfig, type HostedServer } from '@/connection/deployment'
 import { diagnose, type Diagnosis } from '@/connection/diagnosis'
 import { inspectAddress, pageContext } from '@/connection/page'
 import {
+  loadPreference,
+  savePreference,
   clearTabToken,
   loadServers,
   loadTabToken,
@@ -94,6 +97,63 @@ function createServer() {
   /** True until `/config` has been asked. */
   const starting = ref(true)
 
+  const workspace = ref<string | null>(null)
+  const remoteForm = ref(false)
+  const desktopError = shallowRef<{
+    reason: 'open' | 'picker' | 'history' | 'close' | 'action'
+    detail: string
+    path?: string
+    retry?: () => Promise<void>
+  } | null>(null)
+  let resumeTarget: string | undefined
+
+  function showDesktopError(reason: NonNullable<typeof desktopError.value>['reason'], error: unknown,
+    retry?: () => Promise<void>, path?: string) {
+    const detail = error instanceof Error ? error.message : String(error ?? '')
+    desktopError.value = { reason, detail, retry, path }
+  }
+  let hasRecentPreference = false
+  const recent = ref<string[]>(desktop ? readRecent() : [])
+  const closing = ref(false)
+
+  function readRecent(): string[] {
+    try {
+      const stored = loadPreference('desktop-workspaces')
+      hasRecentPreference = stored !== null
+      const entries: unknown = JSON.parse(stored ?? '[]')
+      return Array.isArray(entries) ? entries.filter(path => typeof path === 'string').slice(0, 6) : []
+    } catch {
+      return []
+    }
+  }
+
+  function toggleRemote(open: boolean) {
+    if (phase.value === 'connecting' || workspace.value || closing.value) return
+    disconnect()
+    remoteForm.value = open
+    desktopError.value = null
+  }
+
+  function rememberWorkspaces() {
+    try {
+      savePreference('desktop-workspaces', JSON.stringify(recent.value))
+      hasRecentPreference = true
+    } catch {
+      // Storage restrictions should never close an open session.
+    }
+  }
+
+  function seedRecent(paths: string[]) {
+    if (!hasRecentPreference && recent.value.length === 0) {
+      recent.value = [...new Set(paths)].slice(0, 6)
+    }
+  }
+
+  function forgetWorkspace(path: string) {
+    recent.value = recent.value.filter(item => item !== path)
+    rememberWorkspaces()
+  }
+
   let client: CrystalClient | null = null
   let run: AbortController | null = null
   let problemId = 0
@@ -112,6 +172,10 @@ function createServer() {
 
   function report(error: unknown): void {
     if (error instanceof ProtocolError && error.kind === 'aborted') return
+    if (desktop && workspace.value) {
+      showDesktopError('action', error, undefined, workspace.value)
+      return
+    }
     problem.value = { id: ++problemId, error }
   }
 
@@ -122,6 +186,19 @@ function createServer() {
   }
 
   async function start(): Promise<void> {
+    if (desktop) {
+      // A WebView reload can leave the managed workspace alive.
+      try {
+        const existing = await callBridge<{ workspace?: string; state: string }>('crystal.info', {}, AbortSignal.timeout(5000))
+        if (existing.workspace && existing.state === 'ready') void openWorkspace(existing.workspace, undefined, true)
+        else await callBridge('crystal.close')
+      } catch {
+        // The desktop host initially has no open workspace.
+      }
+      starting.value = false
+      return
+    }
+
     try {
       const response = await fetch(new URL('/config', window.location.origin), { cache: 'no-store' })
       if (response.ok) hosted.value = parseConfig(await response.text(), window.location.origin)
@@ -195,19 +272,56 @@ function createServer() {
       })
     }
 
+    await enterSession(current, signal, address)
+  }
+
+  async function enterSession(current: CrystalClient, signal: AbortSignal, address: ServerAddress | null) {
     phase.value = 'live'
     try {
       await loadWhenReady(current, signal)
+      if (signal.aborted || info.value?.state === 'closing') return
+      if (workspace.value) {
+        recent.value = [workspace.value, ...recent.value.filter(item => item !== workspace.value)].slice(0, 6)
+        rememberWorkspaces()
+      }
+      void keepStreaming(current, signal, address)
     } catch (error) {
+      if (!signal.aborted) fail(error, address)
+    }
+  }
+
+  async function openWorkspace(path: string, resume?: string, attach = false) {
+    if (!desktop || closing.value || run) return
+    desktopError.value = null
+    target.value = null
+    workspace.value = path
+    resumeTarget = resume
+    const current = workspaceClient(clientId)
+    client = current
+    run = new AbortController()
+    const signal = run.signal
+    phase.value = 'connecting'
+    try {
+      if (!attach) await callBridge('crystal.open', { workspace: path, resume }, signal)
+      const result = await current.info(signal)
       if (signal.aborted) return
-      fail(error, address)
+      info.value = result
+      await enterSession(current, signal, null)
+    } catch (error) {
+      if (!signal.aborted) fail(error, null)
+    }
+  }
+
+  function fail(error: unknown, address: ServerAddress | null): void {
+    if (address === null) {
+      const path = workspace.value
+      const resume = model.sessionId ?? resumeTarget
+      void leave().then(() => {
+        if (path && !workspace.value) showDesktopError('open', error, () => openWorkspace(path, resume), path)
+      })
       return
     }
 
-    void keepStreaming(current, signal, address)
-  }
-
-  function fail(error: unknown, address: ServerAddress): void {
     diagnosis.value = diagnose(
       error,
       advisory.value ?? advise(pageContext(), address),
@@ -225,36 +339,49 @@ function createServer() {
 
   async function loadWhenReady(c: CrystalClient, signal: AbortSignal): Promise<void> {
     for (;;) {
+      if (signal.aborted) return
       const current = info.value
       if (current && current.state !== 'ready') {
+        if (workspace.value && current.state === 'closing') {
+          phase.value = 'closed'
+          return
+        }
         waitingState.value = current.state
         model.server = { state: current.state, error: current.error, closing: null }
         if (current.state === 'failed') throw new ProtocolError('server', current.error ?? 'The server failed to start.')
         try {
-          model.interactions = await c.interactions(signal)
+          const unanswered = await c.interactions(signal)
+          if (signal.aborted) return
+          model.interactions = unanswered
         } catch (error) {
           if (!(error instanceof ProtocolError) || error.kind !== 'not-ready') throw error
         }
 
-        await sleep(2_000, signal)
-        info.value = await c.info(signal)
+        await sleep(workspace.value ? 300 : 2_000, signal)
+        const latest = await c.info(signal)
+        if (signal.aborted) return
+        info.value = latest
         continue
       }
 
       waitingState.value = null
       try {
-        model.loadSnapshot(await c.snapshot(signal))
+        const fresh = await c.snapshot(signal)
+        if (signal.aborted) return
+        model.loadSnapshot(fresh)
         snapshotRevision.value++
         return
       } catch (error) {
         if (!(error instanceof ProtocolError) || error.kind !== 'not-ready') throw error
         // The state changed between info and snapshot. Ask again.
-        info.value = await c.info(signal)
+        const latest = await c.info(signal)
+        if (signal.aborted) return
+        info.value = latest
       }
     }
   }
 
-  async function keepStreaming(c: CrystalClient, signal: AbortSignal, address: ServerAddress): Promise<void> {
+  async function keepStreaming(c: CrystalClient, signal: AbortSignal, address: ServerAddress | null): Promise<void> {
     let attempt = 0
     let needSnapshot = false
     for (;;) {
@@ -265,6 +392,7 @@ function createServer() {
       signal.addEventListener('abort', relay, { once: true })
       let timer: ReturnType<typeof setTimeout> | undefined
       const arm = () => {
+        if (address === null) return
         clearTimeout(timer)
         timer = setTimeout(() => {
           inner.abort()
@@ -273,7 +401,9 @@ function createServer() {
 
       try {
         if (needSnapshot) {
-          info.value = await c.info(signal)
+          const latest = await c.info(signal)
+          if (signal.aborted) return
+          info.value = latest
           await loadWhenReady(c, signal)
           needSnapshot = false
         }
@@ -297,6 +427,10 @@ function createServer() {
         )
       } catch (error) {
         if (signal.aborted) return
+        if (address === null && error instanceof ProtocolError && error.kind === 'server') {
+          fail(error, address)
+          return
+        }
         if (error instanceof ProtocolError && FATAL_KINDS.has(error.kind)) {
           fail(error, address)
           return
@@ -334,6 +468,10 @@ function createServer() {
         }
       } catch (error) {
         if (signal.aborted) return
+        if (address === null && error instanceof ProtocolError && error.kind === 'server') {
+          fail(error, address)
+          return
+        }
         if (error instanceof ProtocolError && FATAL_KINDS.has(error.kind)) {
           fail(error, address)
           return
@@ -391,11 +529,34 @@ function createServer() {
     }
   }
 
+  async function leave(): Promise<void> {
+    if (closing.value) return
+    if (workspace.value) {
+      closing.value = true
+      try {
+        await callBridge('crystal.close')
+      } catch (error) {
+        showDesktopError('close', error, leave, workspace.value)
+        return
+      } finally {
+        closing.value = false
+      }
+      workspace.value = null
+      resumeTarget = undefined
+    }
+    disconnect()
+    remoteForm.value = false
+  }
+
   function disconnect(): void {
     run?.abort()
     run = null
     client = null
     phase.value = 'idle'
+    target.value = null
+    advisory.value = null
+    formError.value = null
+    diagnosis.value = null
     info.value = null
     retryIn.value = null
     waitingState.value = null
@@ -551,7 +712,18 @@ function createServer() {
     isAdmin,
     can,
     connect,
-    disconnect,
+    leave,
+    desktop,
+    workspace,
+    desktopError,
+    showDesktopError,
+    openWorkspace,
+    recent,
+    seedRecent,
+    forgetWorkspace,
+    remoteForm,
+    toggleRemote,
+    closing,
     forget,
     send,
     interrupt,

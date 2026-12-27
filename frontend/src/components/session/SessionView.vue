@@ -18,6 +18,7 @@ import InteractionDialog from './InteractionDialog.vue'
 import BashPreview from './BashPreview.vue'
 import ProgressRow from './ProgressRow.vue'
 import PursueSheet from './PursueSheet.vue'
+import WorkspaceSidebar from './WorkspaceSidebar.vue'
 import SessionHeader from './SessionHeader.vue'
 import PanelContent from './PanelContent.vue'
 import StatusBar from './StatusBar.vue'
@@ -37,6 +38,23 @@ const catalogOpen = ref(false)
 const tasksOpen = ref(false)
 const pursueOpen = ref(false)
 const wide = useMediaQuery('(min-width: 768px)')
+const roomForHistory = useMediaQuery('(min-width: 1024px)')
+const bothPanels = useMediaQuery('(min-width: 1250px)')
+const dockHistory = computed(() => roomForHistory.value && (!desktopPanelOpen.value || bothPanels.value))
+const historyPinned = ref(loadPreference('workspace-sidebar') !== 'closed')
+const historyOverlay = ref(false)
+const historyOpen = computed({
+  get: () => dockHistory.value ? historyPinned.value : historyOverlay.value,
+  set: (open: boolean) => {
+    if (dockHistory.value) {
+      historyPinned.value = open
+      savePreference('workspace-sidebar', open ? 'open' : 'closed')
+    } else {
+      historyOverlay.value = open
+    }
+  },
+})
+watch(dockHistory, () => { historyOverlay.value = false })
 const panelOpen = computed({
   get: () => (wide.value ? desktopPanelOpen.value : mobilePanelOpen.value),
   set: (open: boolean) => {
@@ -146,14 +164,21 @@ const banner = computed(() => {
 
   return waitingState.value ? t('banner.waiting', { state: serverStateLabel(waitingState.value) }) : null
 })
+function returnHome() {
+  historyOverlay.value = false
+  void server.leave()
+}
 </script>
 
 <template>
   <!-- The page itself does not scroll. The transcript does. A content-sized
        child here would stretch the column past the viewport. -->
   <div class="session-shell flex h-dvh flex-col overflow-hidden">
-    <SessionHeader :panel-open="panelOpen" @toggle-panel="panelOpen = !panelOpen" @open-settings="settingsOpen = true" @open-catalog="catalogOpen = true" @open-tasks="tasksOpen = true" />
+    <SessionHeader :history-open="historyOpen" @toggle-history="historyOpen = !historyOpen" :panel-open="panelOpen" @toggle-panel="panelOpen = !panelOpen" @open-settings="settingsOpen = true" @open-catalog="catalogOpen = true" @open-tasks="tasksOpen = true" />
     <div class="flex min-h-0 flex-1">
+      <aside v-if="server.workspace.value && dockHistory && historyOpen" class="bg-sidebar flex w-60 shrink-0 flex-col overflow-hidden border-r">
+        <WorkspaceSidebar @home="returnHome" />
+      </aside>
       <main ref="main" tabindex="-1" class="acrylic-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <p v-if="banner" role="status" class="bg-muted text-muted-foreground shrink-0 border-b px-4 py-1.5 text-sm">{{ banner }}</p>
         <div v-if="current" class="bg-muted flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2">
@@ -175,6 +200,16 @@ const banner = computed(() => {
     </div>
     <StatusBar :narrow="!wide" @open-session="openSession" />
     <PursueSheet v-model:open="pursueOpen" />
+    <Sheet v-if="server.workspace.value && !dockHistory" v-model:open="historyOverlay">
+      <SheetContent side="left" class="flex w-72 flex-col gap-0 p-0">
+        <SheetHeader class="sr-only">
+          <SheetTitle>{{ t('desktop.sessions') }}</SheetTitle>
+          <SheetDescription>{{ t('desktop.recent') }}</SheetDescription>
+        </SheetHeader>
+        <WorkspaceSidebar @home="returnHome" @select="historyOverlay = false" />
+      </SheetContent>
+    </Sheet>
+
     <Sheet v-if="!wide" v-model:open="mobilePanelOpen">
       <SheetContent
         hide-close
