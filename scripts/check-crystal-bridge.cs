@@ -5,6 +5,7 @@ using System.Text.Json;
 using Bridge;
 using Bridge.Contracts;
 using CrystalCode.Engine.Home;
+using CrystalCode.Engine.Launch;
 using CrystalCode.Engine.Plugins;
 using CrystalCode.Server.Endpoints;
 using CrystalCode.Server.Wire;
@@ -61,12 +62,40 @@ try
 {
     Require(PluginRegistry.CreateBuiltIn().FindIntegration("chatgpt") is not null,
         "The desktop host must register ChatGPT before opening a workspace.");
-    await Call("history");
+    var store = SessionLauncher.OpenSessionStore(new SessionLaunchOptions());
+    var savedId = SessionStore.NewId();
+    store.Save(new SessionDocument
+    {
+        Id = savedId,
+        Workspace = workspace,
+        Topic = "Desktop history",
+        Items = [new SessionItemDocument { Kind = "message", Role = "user", Text = "Saved input" }]
+    });
+    // Ensure an old project stays reachable behind several newer workspaces
+    // and more than one page of newer conversations.
+    for (var index = 0; index < 301; index++)
+    {
+        store.Save(new SessionDocument
+        {
+            Id = SessionStore.NewId(),
+            Workspace = Path.Combine(workspace, $"sample-{index % 8}"),
+            Items = [new SessionItemDocument { Kind = "message", Role = "user", Text = $"message {index}" }]
+        });
+    }
+
+    foreach (var category in new string?[] { "automation", "archived", null })
+    {
+        await Call("history.move", new { id = savedId, category });
+        var history = await Call("history");
+        Require(history.GetArrayLength() == 302, "Desktop history skipped older sessions.");
+        var saved = history.EnumerateArray().Single(item => item.GetProperty("id").GetString() == savedId);
+        Require(saved.GetProperty("category").GetString() == (category ?? "interactive"), "Session category did not persist.");
+    }
     await Call("open", new { workspace });
     var info = await Call("info");
     var methods = info.GetProperty("operations").EnumerateArray().Select(item => item.GetString()!).ToHashSet();
     var desktop = ServerEndpoints.Operations.Where(op => !op.Contains(" /auth/", StringComparison.Ordinal));
-    Require(methods.Count == desktop.Count() + 4, "Check the desktop operation list against ServerEndpoints.");
+    Require(methods.Count == desktop.Count() + 5, "Check the desktop operation list against ServerEndpoints.");
     var types = info.GetProperty("eventTypes").EnumerateArray().Select(item => item.GetString()!).ToHashSet();
     var expectedTypes = WireEvents.SessionTypes.Values.Where(type => type != "stream")
         .Concat(WireEvents.StreamTypes.Values)

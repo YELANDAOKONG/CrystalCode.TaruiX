@@ -10,6 +10,7 @@ export const en = {
   'desktop.historyError': 'Could not read saved sessions.',
   'desktop.backHome': 'Back to workspaces',
   'desktop.noResults': 'No matching sessions',
+  'desktop.clearSearch': 'Clear search',
   'desktop.filter': 'Search recent sessions',
   'desktop.openError': 'Couldn’t open the workspace',
   'desktop.pickerError': 'Couldn’t select a folder',

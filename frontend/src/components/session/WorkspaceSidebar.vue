@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ArrowLeft, Folder, LockKeyhole, Plus, RefreshCw, Search } from '@lucide/vue'
+import { ArrowLeft, Folder, LockKeyhole, Plus, RefreshCw } from '@lucide/vue'
 import { server } from '@/app/server'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -9,6 +9,9 @@ import {
   AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { t } from '@/i18n'
+import SessionSearch from './SessionSearch.vue'
+import SessionCategories from './SessionCategories.vue'
+import type { SessionCategory } from '@/protocol/types'
 import { useQuery } from '@/composables/query'
 
 const emit = defineEmits<{ home: []; select: [] }>()
@@ -23,13 +26,14 @@ const occupied = computed(() => model.turnActive || model.queue.length > 0 || mo
 const blocked = computed(() => !ready.value || occupied.value || switching.value || server.closing.value)
 const { data, loading, failed, reload } = useQuery(async () => ready.value ? server.loadSessions(false) : [])
 
-const items = computed(() => {
+const category = ref<SessionCategory | 'any'>('any')
+const matching = computed(() => {
   const term = query.value.toLocaleLowerCase().trim()
-  return (data.value ?? []).filter(item => {
-    if (item.category && item.category !== 'interactive') return false
-    return !term || [item.topic, item.preview].some(value => value?.toLocaleLowerCase().includes(term))
-  })
+  return (data.value ?? []).filter(item =>
+    !term || [item.topic, item.preview].some(value => value?.toLocaleLowerCase().includes(term)))
 })
+
+const items = computed(() => matching.value.filter(item => category.value === 'any' || item.category === category.value))
 
 watch([ready, workspace, () => model.sessionId, () => model.turnActive], () => {
   if (ready.value && !model.turnActive) void reload()
@@ -67,17 +71,17 @@ function home() {
     <Button variant="outline" class="mx-1 justify-start" :disabled="blocked" @click="switchTo()">
       <Plus />{{ t('desktop.new') }}
     </Button>
-    <div class="text-muted-foreground flex items-center gap-2 px-2 text-xs">
-      <Search class="size-3.5 shrink-0" />
-      <input v-model="query" type="search" class="text-foreground min-w-0 flex-1 rounded-sm bg-transparent py-1 outline-offset-2" :placeholder="t('desktop.filter')" :aria-label="t('desktop.filter')" />
-      <Button size="icon-xs" variant="ghost" :aria-label="t('desktop.refresh')" :title="t('desktop.refresh')" :disabled="!ready || loading" @click="reload">
+    <div class="flex items-center gap-1">
+      <SessionSearch v-model="query" />
+      <Button size="icon-sm" variant="ghost" :aria-label="t('desktop.refresh')" :title="t('desktop.refresh')" :disabled="!ready || loading" @click="reload">
         <Spinner v-if="loading" />
         <RefreshCw v-else />
       </Button>
     </div>
-    <div class="min-h-0 flex-1 overflow-y-auto">
+    <SessionCategories v-model="category" :items="matching" compact />
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <p v-if="failed" role="alert" class="text-destructive p-2">{{ t('desktop.historyError') }}</p>
-      <p v-else-if="ready && !loading && !items.length" class="text-muted-foreground p-2">{{ query ? t('desktop.noResults') : t('catalog.sessions.empty') }}</p>
+      <p v-else-if="ready && !loading && !items.length" class="text-muted-foreground p-2">{{ query || category !== 'any' ? t('desktop.noResults') : t('catalog.sessions.empty') }}</p>
       <button v-for="item in items" :key="item.id" type="button"
         class="mb-0.5 flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent/60 disabled:opacity-60 aria-current:bg-accent aria-current:font-medium aria-current:opacity-100"
         :title="item.topic || item.preview || t('catalog.sessions.untitled')"

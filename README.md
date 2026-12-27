@@ -73,7 +73,7 @@ Send frames with the Tauri command `bridge_send` and read replies on `dotnet-bri
 {"version":0,"type":"request","id":"open-1","method":"crystal.open","params":{"workspace":"/absolute/path/to/project"}}
 ```
 
-The desktop home page asks `crystal.history` for recent interactive session summaries before opening a workspace. The picker and session sidebar use saved IDs to resume conversations. On startup failure, the desktop dialog keeps the workspace and saved ID available for retry.
+The desktop home page uses `crystal.history` to group saved sessions by workspace. Refresh reads the session store again and preserves the current project, search and category. `crystal.history.move` accepts a saved session `id` and a `category` of `interactive`, `automation`, `archived` or `null` to restore the default. The session store checks its lock before editing. The project picker and session sidebar resume conversations by ID. A launch error dialog retains the selected workspace and session ID for retry.
 
 The desktop host registers the built-in ChatGPT authentication integration alongside the provider connections. Existing Crystal login records are shared with the CLI. Rebuild the managed host and restart the desktop process after changing built-in registrations.
 

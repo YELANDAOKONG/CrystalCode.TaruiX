@@ -25,7 +25,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
 
     internal static readonly string[] NativeMethods =
     [
-        "crystal.open", "crystal.close", "crystal.status", "crystal.events", "crystal.history",
+        "crystal.open", "crystal.close", "crystal.status", "crystal.events", "crystal.history", "crystal.history.move",
         "crystal.answer", "crystal.recall", "crystal.option"
     ];
 
@@ -43,6 +43,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
         ConnectionsHost.Register();
         AuthenticationHost.Register();
         router.RegisterRequest("crystal.history", HistoryAsync);
+        router.RegisterRequest("crystal.history.move", MoveHistoryAsync);
         router.RegisterRequest("crystal.open", OpenAsync);
         router.RegisterRequest("crystal.close", CloseAsync);
         router.RegisterRequest("crystal.status", (_, _) => Result(Status(Current)));
@@ -110,8 +111,6 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
         {
             var store = SessionLauncher.OpenSessionStore(new SessionLaunchOptions());
             var history = store.List()
-                .Where(item => item.Category == SessionCategory.Interactive && item.UserTurns > 0)
-                .Take(300)
                 .Select(item =>
                 {
                     token.ThrowIfCancellationRequested();
@@ -121,10 +120,34 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
                         item.Workspace,
                         title = item.Title.Length > 256 ? item.Title[..256] : item.Title,
                         item.UpdatedUtc,
+                        category = item.Category.ToString().ToLowerInvariant(),
+                        defaultCategory = item.DefaultCategory.ToString().ToLowerInvariant(),
                         locked = store.IsLocked(item.Id)
                     };
                 });
             return Element(history);
+        }, token);
+    }
+
+    private static async ValueTask<JsonElement> MoveHistoryAsync(JsonElement body, CancellationToken token)
+    {
+        var id = body.GetProperty("id").GetString() ?? throw new ArgumentException("id is required.");
+        var value = body.GetProperty("category");
+        var category = value.ValueKind == JsonValueKind.String ? SessionSummary.ParseCategory(value.GetString()) : null;
+        if (category is null && value.ValueKind != JsonValueKind.Null)
+        {
+            throw new ArgumentException("Invalid session category.");
+        }
+
+        return await Task.Run(() =>
+        {
+            var store = SessionLauncher.OpenSessionStore(new SessionLaunchOptions());
+            if (store.Move(id, category) is { } error)
+            {
+                throw new InvalidOperationException(error);
+            }
+
+            return Element(new { moved = true });
         }, token);
     }
 

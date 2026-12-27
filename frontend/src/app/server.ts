@@ -112,16 +112,16 @@ function createServer() {
     const detail = error instanceof Error ? error.message : String(error ?? '')
     desktopError.value = { reason, detail, retry, path }
   }
-  let hasRecentPreference = false
-  const recent = ref<string[]>(desktop ? readRecent() : [])
+  const recent = ref<string[]>(desktop ? readPaths('desktop-workspaces') : [])
   const closing = ref(false)
 
-  function readRecent(): string[] {
+  const hiddenWorkspaces = new Set(desktop ? readPaths('desktop-hidden-workspaces') : [])
+
+  function readPaths(key: string): string[] {
     try {
-      const stored = loadPreference('desktop-workspaces')
-      hasRecentPreference = stored !== null
+      const stored = loadPreference(key)
       const entries: unknown = JSON.parse(stored ?? '[]')
-      return Array.isArray(entries) ? entries.filter(path => typeof path === 'string').slice(0, 6) : []
+      return Array.isArray(entries) ? entries.filter(path => typeof path === 'string') : []
     } catch {
       return []
     }
@@ -137,19 +137,19 @@ function createServer() {
   function rememberWorkspaces() {
     try {
       savePreference('desktop-workspaces', JSON.stringify(recent.value))
-      hasRecentPreference = true
+      savePreference('desktop-hidden-workspaces', JSON.stringify([...hiddenWorkspaces]))
     } catch {
       // Storage restrictions should never close an open session.
     }
   }
 
   function seedRecent(paths: string[]) {
-    if (!hasRecentPreference && recent.value.length === 0) {
-      recent.value = [...new Set(paths)].slice(0, 6)
-    }
+    const visible = paths.filter(path => !hiddenWorkspaces.has(path))
+    recent.value = [...new Set([...recent.value, ...visible])]
   }
 
   function forgetWorkspace(path: string) {
+    hiddenWorkspaces.add(path)
     recent.value = recent.value.filter(item => item !== path)
     rememberWorkspaces()
   }
@@ -281,7 +281,8 @@ function createServer() {
       await loadWhenReady(current, signal)
       if (signal.aborted || info.value?.state === 'closing') return
       if (workspace.value) {
-        recent.value = [workspace.value, ...recent.value.filter(item => item !== workspace.value)].slice(0, 6)
+        hiddenWorkspaces.delete(workspace.value)
+        recent.value = [workspace.value, ...recent.value.filter(item => item !== workspace.value)]
         rememberWorkspaces()
       }
       void keepStreaming(current, signal, address)

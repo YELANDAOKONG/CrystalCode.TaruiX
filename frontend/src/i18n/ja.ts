@@ -11,6 +11,7 @@ export const ja: Record<MessageKey, string> = {
   'desktop.historyError': '保存済みのセッションを読み込めません。',
   'desktop.backHome': 'ワークスペースに戻る',
   'desktop.noResults': '一致するセッションがありません',
+  'desktop.clearSearch': '検索をクリア',
   'desktop.filter': '最近のセッションを検索',
   'desktop.openError': 'ワークスペースを開けません',
   'desktop.pickerError': 'フォルダーを選択できません',

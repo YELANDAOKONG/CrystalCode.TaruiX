@@ -11,6 +11,7 @@ export const zhTw: Record<MessageKey, string> = {
   'desktop.historyError': '無法讀取已儲存的工作階段。',
   'desktop.backHome': '返回工作區',
   'desktop.noResults': '沒有符合的工作階段',
+  'desktop.clearSearch': '清除搜尋',
   'desktop.filter': '搜尋最近的工作階段',
   'desktop.openError': '無法開啟工作區',
   'desktop.pickerError': '無法選取資料夾',

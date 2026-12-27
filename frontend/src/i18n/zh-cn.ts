@@ -11,6 +11,7 @@ export const zhCn: Record<MessageKey, string> = {
   'desktop.historyError': '无法读取已保存的会话。',
   'desktop.backHome': '返回工作区',
   'desktop.noResults': '没有匹配的会话',
+  'desktop.clearSearch': '清空搜索',
   'desktop.filter': '搜索最近会话',
   'desktop.openError': '无法打开工作区',
   'desktop.pickerError': '无法选择文件夹',
