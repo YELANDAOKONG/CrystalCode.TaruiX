@@ -184,8 +184,11 @@ const banner = computed(() => {
       </aside>
     </div>
     <StatusBar :narrow="!wide" @open-session="openSession" />
+    <!-- This confirm can open on top of another open dialog, such as the /resume
+         card. Its portal anchor was placed at app start, so equal z-indices would
+         leave that dialog above it; raise this pair over everything. -->
     <AlertDialog :open="!!pending" @update:open="!$event && cancel()">
-      <AlertDialogContent @escape-key-down="closing && $event.preventDefault()">
+      <AlertDialogContent class="z-[71]" overlay-class="z-[70]" @escape-key-down="closing && $event.preventDefault()">
         <AlertDialogHeader>
           <AlertDialogTitle>{{ title }}</AlertDialogTitle>
           <AlertDialogDescription>{{ description }}</AlertDialogDescription>

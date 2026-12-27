@@ -14,10 +14,16 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<AlertDialogContentProps & { class?: HTMLAttributes["class"] }>()
+interface AlertDialogContentPropsExt extends AlertDialogContentProps {
+  class?: HTMLAttributes["class"]
+  /** Extra classes for the overlay, for a dialog that must stack above another open dialog. */
+  overlayClass?: HTMLAttributes["class"]
+}
+
+const props = defineProps<AlertDialogContentPropsExt>()
 const emits = defineEmits<AlertDialogContentEmits>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "overlayClass")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -26,7 +32,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
   <AlertDialogPortal>
     <AlertDialogOverlay
       data-slot="alert-dialog-overlay"
-      class="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-[60] bg-black/80"
+      :class="cn('data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-[60] bg-black/80', props.overlayClass)"
     />
     <AlertDialogContent
       data-slot="alert-dialog-content"
