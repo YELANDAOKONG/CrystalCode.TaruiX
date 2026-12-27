@@ -164,7 +164,7 @@ function closeMobile(event: Event): void {
   </div>
   <Sheet v-else v-model:open="mobileOpen">
     <SheetTrigger as-child>
-      <Button variant="secondary" size="icon" class="acrylic-float absolute top-0 right-3 size-11" :aria-label="t('navigation.title')">
+      <Button variant="secondary" size="icon" class="acrylic-float absolute top-2 right-3 size-11" :aria-label="t('navigation.title')">
         <List />
       </Button>
     </SheetTrigger>

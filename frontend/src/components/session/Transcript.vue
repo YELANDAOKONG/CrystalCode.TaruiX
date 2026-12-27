@@ -92,7 +92,7 @@ watch(isEmpty, (empty) => { if (empty) void nextTick(toBottom) })
        against the content once a sibling such as the progress row changes
        size, which stretches the column and traps the scroll position. -->
   <div class="relative min-h-0 flex-1 overflow-hidden">
-    <div :ref="bind" data-transcript-scroll class="absolute inset-0 overflow-y-auto [overflow-anchor:none]" :class="showNavigation && !desktopNavigation ? 'top-11' : undefined" tabindex="0" :aria-label="t('session.transcript')" @scroll.passive="onScroll">
+    <div :ref="bind" data-transcript-scroll class="absolute inset-0 overflow-y-auto [overflow-anchor:none]" tabindex="0" :aria-label="t('session.transcript')" @scroll.passive="onScroll">
       <div ref="content" class="conv-column flex flex-col gap-5 py-6" :data-full="fullWidth ? '' : undefined" :data-navigation-side="showNavigation && desktopNavigation ? navigationSide : undefined">
         <p v-if="!model.loaded" class="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
           <Spinner />
