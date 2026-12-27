@@ -113,14 +113,8 @@ const sending = computed(() => awaiting.value && !busy.value)
 const stop = () => void track('stop', () => server.interrupt())
 let latestSend = 0
 
-function submit() {
-  if (!placements.value.length && /^\/(clear|resume\s+\S+)$/i.test(text.value.trim())) {
-    navigation.request(text.value.trim() === '/clear' ? 'new' : 'switch', () => void submitDraft())
-    return
-  }
-  return submitDraft()
-}
-
+// Slash commands such as /clear and /resume go straight to the engine; the
+// leave confirmation only guards navigation started from the UI buttons.
 async function submitDraft(): Promise<void> {
   const draft = currentDraft()
   if (blocked.value || draftSize.value === 'over') return
@@ -276,7 +270,7 @@ function onKeydown(event: KeyboardEvent): void {
 
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault()
-    void submit()
+    void submitDraft()
     return
   }
 
@@ -483,7 +477,7 @@ const currentThinking = computed(() => currentByLabel(thinkingOptions.value, thi
         :empty="isEmpty"
         :draft-size="draftSize"
         :draft-bytes="draftBytes"
-        @send="submit"
+        @send="submitDraft"
         @cancel="onCancel"
         @discard="discardDraft"
         @beforeinput="beforeEdit"
@@ -637,7 +631,7 @@ const currentThinking = computed(() => currentByLabel(thinkingOptions.value, thi
             :aria-busy="sending || uploading || undefined"
             :title="uploading ? t('composer.attach.wait') : undefined"
             :aria-label="isEmpty ? t('composer.queue.release') : t('composer.send')"
-            @click="submit"
+            @click="submitDraft"
           >
             <Spinner v-if="sending" class="size-4 motion-reduce:animate-none" />
             <ArrowUp v-else class="size-4" />
