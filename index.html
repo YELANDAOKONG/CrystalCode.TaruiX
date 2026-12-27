@@ -7,6 +7,23 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/app-icon-180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Crystal Code</title>
+    <!-- Paint the app's background before the bundle's CSS arrives, so loading
+         shows the theme color instead of a blank white page. The inline script
+         applies the saved palette and color mode ahead of the main bundle. -->
+    <style>
+      html { background: #eef1f4; }
+      html.dark { background: #171a20; }
+    </style>
+    <script>
+      try {
+        const root = document.documentElement
+        root.dataset.palette = localStorage.getItem('crystalcode.pref.palette') ?? 'default'
+        const mode = localStorage.getItem('crystalcode.pref.color-mode') ?? localStorage.getItem('crystalcode.pref.theme')
+        const dark = mode === 'dark' || ((mode === null || mode === 'auto') && matchMedia('(prefers-color-scheme: dark)').matches)
+        root.dataset.theme = dark ? 'dark' : 'light'
+        root.classList.toggle('dark', dark)
+      } catch {}
+    </script>
   </head>
 
   <body>
