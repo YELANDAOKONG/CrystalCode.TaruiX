@@ -545,6 +545,25 @@ mod tests {
                 .contains("workspace")
         );
 
+        let home = std::env::temp_dir().join(format!("crystal-history-{}", std::process::id()));
+        std::fs::create_dir(&home).unwrap();
+        let history = request(
+            "crystal.history",
+            serde_json::json!({
+                "options": { "home": home, "sessionStorage": "json" }
+            }),
+        );
+        assert_eq!(history["result"], serde_json::json!([]), "{history}");
+        assert!(!home.join("config.json").exists());
+        let invalid_store = request(
+            "crystal.history",
+            serde_json::json!({
+                "options": { "home": home, "sessionStorage": "invalid" }
+            }),
+        );
+        assert_eq!(invalid_store["error"]["code"], "backend_error");
+        std::fs::remove_dir_all(home).unwrap();
+
         let closed = request("crystal.close", serde_json::json!({}));
         assert_eq!(closed["type"], "response");
         assert_eq!(closed["result"]["closed"], true);

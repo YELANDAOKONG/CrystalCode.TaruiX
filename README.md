@@ -73,6 +73,10 @@ Send frames with the Tauri command `bridge_send` and read replies on `dotnet-bri
 {"version":0,"type":"request","id":"open-1","method":"crystal.open","params":{"workspace":"/absolute/path/to/project"}}
 ```
 
+Desktop accepts Crystal Code session flags on the executable, for example `tauri-app --provider local --model my-model --thinking high`. These defaults last for the app process. The workspace picker’s **Launch options** override provider, model, thinking, approval and mode for the next new or resumed session. Empty fields inherit process defaults, then saved configuration. Retrying an open preserves the overrides. Switching conversations in the sidebar starts a fresh runner when temporary overrides were supplied. The desktop sends these values in memory and never saves them to local storage or `config.json`. Explicit settings commands retain their normal persistence behavior.
+
+History reads and moves use the same process-level `--home`, `--session-storage` and `--search-all-session-storages` as session startup. Run `node --test scripts/launch.test.mjs` with Node 24 to check flag coverage against the linked CrystalCode submodule.
+
 The desktop home page uses `crystal.history` to group saved sessions by workspace. Refresh reads the session store again and preserves the current project, search and category. `crystal.history.move` accepts a saved session `id` and a `category` of `interactive`, `automation`, `archived` or `null` to restore the default. The session store checks its lock before editing. The project picker and session sidebar resume conversations by ID. A launch error dialog retains the selected workspace and session ID for retry.
 
 The desktop host registers the built-in ChatGPT authentication integration alongside the provider connections. Existing Crystal login records are shared with the CLI. Rebuild the managed host and restart the desktop process after changing built-in registrations.

@@ -27,8 +27,7 @@ async function switchTo(id?: string) {
   if (blocked.value || (id && history.value.find(item => item.id === id)?.locked)) return
   switching.value = true
   try {
-    const result = await server.send(id ? '/resume ' + id : '/clear')
-    if (result?.accepted) {
+    if (await server.switchConversation(id)) {
       query.value = ''
       emit('select')
     }

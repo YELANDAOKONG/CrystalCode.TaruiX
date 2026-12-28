@@ -320,8 +320,9 @@ function createServer() {
     if (address === null) {
       const path = workspace.value
       const resume = model.sessionId ?? resumeTarget
+      const retryOptions = launchOptions
       void leave().then(() => {
-        if (path && !workspace.value) showDesktopError('open', error, () => openWorkspace(path, resume, false, launchOptions), path)
+        if (path && !workspace.value) showDesktopError('open', error, () => openWorkspace(path, resume, false, retryOptions), path)
       })
       return
     }
@@ -533,6 +534,19 @@ function createServer() {
     }
   }
 
+  async function switchConversation(id?: string) {
+    const path = workspace.value
+    // /clear and /resume reuse the runner, including its launch overrides.
+    if (path && launchOptions && Object.keys(launchOptions).length) {
+      if (closing.value) return false
+      await leave()
+      if (workspace.value) return false
+      await openWorkspace(path, id)
+      return phase.value === 'live'
+    }
+    return (await send(id ? '/resume ' + id : '/clear'))?.accepted
+  }
+
   async function leave(): Promise<void> {
     if (closing.value) return
     if (workspace.value) {
@@ -723,6 +737,7 @@ function createServer() {
     desktopError,
     showDesktopError,
     openWorkspace,
+    switchConversation,
     recent,
     seedRecent,
     hiddenWorkspaces,

@@ -5,6 +5,14 @@ import { CrystalClient } from '@/protocol/client'
 import { ProtocolError, kindForStatus } from '@/protocol/errors'
 import { parseEvent } from '@/protocol/parse'
 
+import { mergeLaunch, parseLaunch } from './launch'
+import type { SessionLaunchOptions } from '@/protocol/types'
+
+let defaults: Promise<SessionLaunchOptions> | undefined
+export function processOptions() {
+  return defaults ??= invoke<string[]>('launch_arguments').then(parseLaunch)
+}
+
 export const desktop = isTauri()
 
 interface Frame {
@@ -34,6 +42,13 @@ function send(frame: object) {
 
 export async function callBridge<T>(method: string, params: object = {}, signal?: AbortSignal,
   onEvent?: (value: unknown) => void): Promise<T> {
+  if (method === 'crystal.open') {
+    const session = (params as { options?: SessionLaunchOptions }).options
+    params = { ...params, options: mergeLaunch(await processOptions(), session) }
+  } else if (method === 'crystal.history' || method === 'crystal.history.move') {
+    const { home, sessionStorage, searchAllSessionStorages } = await processOptions()
+    params = { ...params, options: { home, sessionStorage, searchAllSessionStorages } }
+  }
   await subscribe()
   signal?.throwIfAborted()
   const id = newRequestId()

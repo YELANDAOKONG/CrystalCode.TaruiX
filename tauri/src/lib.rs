@@ -4,6 +4,18 @@ use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 
 #[tauri::command]
+fn launch_arguments() -> Result<Vec<String>, String> {
+    std::env::args_os()
+        .skip(1)
+        .filter(|arg| !arg.to_string_lossy().starts_with("-psn_"))
+        .map(|arg| {
+            arg.into_string()
+                .map_err(|_| "Invalid UTF-8 launch argument".to_owned())
+        })
+        .collect()
+}
+
+#[tauri::command]
 async fn choose_workspace(app: tauri::AppHandle) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
@@ -41,7 +53,11 @@ pub fn run() {
         .manage(runtime_host)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![bridge_send, choose_workspace])
+        .invoke_handler(tauri::generate_handler![
+            bridge_send,
+            choose_workspace,
+            launch_arguments
+        ])
         .setup(|app| {
             app.state::<dotnet::RuntimeHost>()
                 .set_app_handle(app.handle().clone())

@@ -3,6 +3,7 @@ import { computed, nextTick, ref, shallowRef } from 'vue'
 import { refDebounced } from '@vueuse/core'
 import { invoke } from '@tauri-apps/api/core'
 import { ChevronDown, Ellipsis, Folder, FolderOpen, FolderPlus, Globe, Layers, LockKeyhole, Plus, RefreshCw, Settings2, X } from '@lucide/vue'
+import LaunchOptions from './LaunchOptions.vue'
 import LanguageMenu from '@/components/common/LanguageMenu.vue'
 import LogoMark from '@/components/common/LogoMark.vue'
 import ThemeMenu from '@/components/common/ThemeMenu.vue'
@@ -16,7 +17,7 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import SessionSearch from '@/components/session/SessionSearch.vue'
 import SessionCategories from '@/components/session/SessionCategories.vue'
-import type { SessionCategory } from '@/protocol/types'
+import type { SessionCategory, SessionLaunchOptions } from '@/protocol/types'
 import { callBridge } from '@/connection/desktop'
 import { server } from '@/app/server'
 import { t } from '@/i18n'
@@ -24,11 +25,17 @@ import { t } from '@/i18n'
 const picking = ref(false)
 const { recent, closing } = server
 
+const overrides = ref<SessionLaunchOptions>({})
+
+function openSession(path: string, resume?: string) {
+  return server.openWorkspace(path, resume, false, { ...overrides.value })
+}
+
 async function chooseFolder() {
   picking.value = true
   try {
     const path = await invoke<string | null>('choose_workspace')
-    if (path) await server.openWorkspace(path)
+    if (path) await openSession(path)
   } catch (error) {
     server.showDesktopError('picker', error, chooseFolder)
   } finally {
@@ -174,7 +181,8 @@ function date(iso: string | null) {
         <div class="flex min-h-0 min-w-0 flex-col">
           <div class="mb-3 shrink-0 flex items-center justify-between gap-3">
             <h1 class="truncate text-xl font-semibold tracking-tight" :title="project">{{ project ? folderName(project) : t('desktop.sessions') }}</h1>
-            <Button :disabled="busy" @click="project ? server.openWorkspace(project) : chooseFolder()">
+            <LaunchOptions v-model="overrides" class="ml-auto" :disabled="busy" />
+            <Button :disabled="busy" @click="project ? openSession(project) : chooseFolder()">
               <Spinner v-if="busy" />
               <Plus v-else-if="project" />
               <FolderOpen v-else />
@@ -214,14 +222,14 @@ function date(iso: string | null) {
                 <FolderOpen class="text-muted-foreground size-4 shrink-0" />
                 <h2 v-if="!project" class="max-w-[48%] truncate font-medium">{{ folderName(path) }}</h2>
                 <span dir="ltr" class="text-muted-foreground min-w-0 flex-1 truncate text-xs" :title="path">{{ path }}</span>
-                <Button v-if="!project" variant="ghost" class="h-7 text-xs" :disabled="busy" @click="server.openWorkspace(path)">
+                <Button v-if="!project" variant="ghost" class="h-7 text-xs" :disabled="busy" @click="openSession(path)">
                   <Plus />{{ t('desktop.new') }}
                 </Button>
               </div>
               <div v-for="item in rows" :key="item.id" class="group flex min-w-0 items-center gap-1 rounded-md pr-1 hover:bg-accent/60 focus-within:bg-accent/60">
                 <button class="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm disabled:opacity-60"
                   :disabled="busy || item.locked || loading" :title="item.locked ? t('catalog.sessions.open') : item.title"
-                  @click="server.openWorkspace(path, item.id)">
+                  @click="openSession(path, item.id)">
                   <span v-if="item.locked" class="text-foreground inline-flex shrink-0 items-center gap-1 text-xs">
                     <LockKeyhole class="size-3.5" />{{ t('catalog.sessions.open') }}
                   </span>

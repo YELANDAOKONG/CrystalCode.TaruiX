@@ -103,13 +103,19 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
     private SessionRunner Runner => Current is { State: ServerState.Ready, Runner: { } runner }
         ? runner : throw new InvalidOperationException("The session is not ready.");
 
+    private static SessionLaunchOptions ReadOptions(JsonElement body) =>
+        body.ValueKind == JsonValueKind.Object && body.TryGetProperty("options", out var options)
+            && options.ValueKind == JsonValueKind.Object
+            ? options.Deserialize<SessionLaunchOptions>(Json) ?? new SessionLaunchOptions()
+            : new SessionLaunchOptions();
+
     // Home only reads saved metadata. Opening a session (and any trust prompt)
     // is deferred until the operator chooses a workspace or conversation.
     private static async ValueTask<JsonElement> HistoryAsync(JsonElement body, CancellationToken token)
     {
         return await Task.Run(() =>
         {
-            var store = SessionLauncher.OpenSessionStore(new SessionLaunchOptions());
+            var store = SessionLauncher.OpenSessionStore(ReadOptions(body));
             if (body.ValueKind == JsonValueKind.Object && body.TryGetProperty("lockIds", out var ids))
             {
                 var locked = ids.EnumerateArray().Select(id => id.GetString())
@@ -186,7 +192,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
 
         return await Task.Run(() =>
         {
-            var store = SessionLauncher.OpenSessionStore(new SessionLaunchOptions());
+            var store = SessionLauncher.OpenSessionStore(ReadOptions(body));
             if (store.Move(id, category) is { } error)
             {
                 throw new InvalidOperationException(error);
@@ -213,9 +219,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
         // Process-only launch overrides, mirroring the crystal CLI flags. An
         // absent or null options keeps the saved configuration; unknown fields
         // are ignored, so a newer front end stays compatible.
-        var launch = body.TryGetProperty("options", out var options) && options.ValueKind == JsonValueKind.Object
-            ? options.Deserialize<SessionLaunchOptions>(Json) ?? new SessionLaunchOptions()
-            : new SessionLaunchOptions();
+        var launch = ReadOptions(body);
         var serverOptions = new ServerOptions
         {
             Launch = new SessionLaunchRequest(launch, workspace, workspace,
