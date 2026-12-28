@@ -22,7 +22,7 @@ async fn choose_workspace(app: tauri::AppHandle) -> Result<Option<String>, Strin
 }
 
 #[tauri::command]
-fn bridge_send(
+async fn bridge_send(
     runtime: tauri::State<'_, dotnet::RuntimeHost>,
     frame: serde_json::Value,
 ) -> Result<(), String> {

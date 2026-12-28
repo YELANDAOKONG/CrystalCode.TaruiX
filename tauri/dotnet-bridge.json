@@ -1,5 +1,5 @@
 {
-  "codec": "json",
+  "codec": "messagepack",
   "host": {
     "project": "TaruiApplication",
     "assembly": "TaruiApplication",

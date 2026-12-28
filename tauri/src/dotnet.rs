@@ -130,6 +130,20 @@ impl WireCodec {
         }
     }
 
+    fn event_json(self, bytes: &[u8]) -> Result<String, String> {
+        match self {
+            Self::Json => {
+                let json = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+                serde_json::from_str::<serde::de::IgnoredAny>(json)
+                    .map_err(|error| error.to_string())?;
+                Ok(json.to_owned())
+            }
+            Self::MessagePack => {
+                serde_json::to_string(&self.decode(bytes)?).map_err(|error| error.to_string())
+            }
+        }
+    }
+
     fn managed_id(self) -> i32 {
         match self {
             Self::Json => 0,
@@ -307,22 +321,28 @@ unsafe extern "C" fn bridge_callback(context: *mut c_void, payload: *const u8, l
 
     let callback_context = unsafe { &*(context as *const CallbackContext) };
     let bytes = unsafe { std::slice::from_raw_parts(payload, length as usize) };
-    let frame = match callback_context.codec.decode(bytes) {
-        Ok(frame) => frame,
-        Err(_) => return -1,
-    };
-
     let app = match callback_context.app.lock() {
         Ok(app) => app.clone(),
         Err(_) => return -1,
     };
     if let Some(app) = app {
-        return if app.emit("dotnet-bridge-frame", frame).is_ok() {
+        // The managed host holds its dispatch lock throughout this callback.
+        // Forward serialized JSON without building and re-encoding a Value tree.
+        let payload = match callback_context.codec.event_json(bytes) {
+            Ok(payload) => payload,
+            Err(_) => return -1,
+        };
+        return if app.emit_str("dotnet-bridge-frame", payload).is_ok() {
             0
         } else {
             -1
         };
     }
+
+    let frame = match callback_context.codec.decode(bytes) {
+        Ok(frame) => frame,
+        Err(_) => return -1,
+    };
 
     let mut frames = match callback_context.frames.lock() {
         Ok(frames) => frames,
@@ -481,6 +501,17 @@ mod tests {
     use super::{RuntimeHost, Value};
     use std::path::PathBuf;
     use std::time::Duration;
+
+    #[test]
+    fn event_payload_preserves_frame_for_both_codecs() {
+        use super::WireCodec;
+        let frame = serde_json::json!({"id":"1","type":"event","params":["中文\n'",42,null]});
+        for codec in [WireCodec::Json, WireCodec::MessagePack] {
+            let payload = codec.event_json(&codec.encode(&frame).unwrap()).unwrap();
+            assert_eq!(serde_json::from_str::<Value>(&payload).unwrap(), frame);
+            assert!(codec.event_json(b"").is_err());
+        }
+    }
 
     #[test]
     fn crystal_session_routes_through_managed_bridge() {
