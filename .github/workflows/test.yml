@@ -24,7 +24,7 @@ jobs:
             target: aarch64-pc-windows-msvc
             rid: win-arm64
             artifact: windows-arm64
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             rid: linux-x64
             artifact: linux-x64
@@ -85,12 +85,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
-      # The Cargo build script publishes the .NET backend with the dotnet CLI.
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "11.0.x"
-
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -112,14 +106,43 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        if: runner.os != 'macOS'
+      # All runners are native. Use the SDK we already ship for dotnet publish.
+      - name: Prepare bundled .NET SDK
+        shell: bash
         env:
-          # linuxdeploy's bundled strip (binutils 2.35) cannot read the
-          # .relr.dyn sections of Ubuntu 24.04 system libraries and fails
-          # AppImage bundling; NO_STRIP skips the strip pass instead.
-          NO_STRIP: "true"
+          TAURI_ENV_TARGET_TRIPLE: ${{ matrix.target }}
+          RID: ${{ matrix.rid }}
+        run: |
+          node scripts/prepare-dotnet.mjs
+          node -e '
+            const sdk = require("node:path").resolve("tauri/resources/dotnet", process.env.RID);
+            const { appendFileSync } = require("node:fs");
+            appendFileSync(process.env.GITHUB_PATH, sdk + "\n");
+            appendFileSync(process.env.GITHUB_ENV, "DOTNET_ROOT=" + sdk + "\n");
+          '
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
         run: pnpm tauri build --target ${{ matrix.target }}
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        env:
+          NO_STRIP: "true"
+        run: |
+          pnpm tauri build --target ${{ matrix.target }} --bundles deb,rpm
+          # Keep the SDK and managed backend out of linuxdeploy's ELF scan.
+          target="${{ matrix.target }}"
+          pnpm tauri bundle --target "$target" --bundles appimage --config tauri/appimage.conf.json --verbose
+          # Check the final image without FUSE or launching the GUI.
+          image=(tauri/target/"$target"/release/bundle/appimage/*.AppImage)
+          root=usr/share/crystalcode-tauri
+          profile="$root/dotnet/${{ matrix.rid }}/.tauri-dotnet-profile"
+          backend="$root/backend/TaruiApplication/TaruiApplication.dll"
+          "${image[0]}" --appimage-extract "$profile"
+          "${image[0]}" --appimage-extract "$backend"
+          test -s "squashfs-root/$profile"
+          test -s "squashfs-root/$backend"
 
       # hdiutil intermittently fails with "Resource busy" on the macOS
       # runners because XProtectBehaviorService or Spotlight locks the
@@ -129,7 +152,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         env:
-          NO_STRIP: "true"
+          APPLE_SIGNING_IDENTITY: "-"
         run: |
           set -uo pipefail
           target="${{ matrix.target }}"
@@ -139,6 +162,9 @@ jobs:
             status=${PIPESTATUS[0]}
             set -e
             if [ "$status" -eq 0 ]; then
+              app="tauri/target/$target/release/bundle/macos/Crystal Code Tauri.app"
+              codesign --verify --strict "$app"
+              plutil -extract NSLocalNetworkUsageDescription raw "$app/Contents/Info.plist"
               rm -f build.log
               exit 0
             fi
@@ -165,9 +191,10 @@ jobs:
           set -euo pipefail
           bundle="tauri/target/${{ matrix.target }}/release/bundle"
           mkdir -p bundles
-          files=$(find "$bundle" -type f \( -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \))
-          test -n "$files"
-          zip -q -j "bundles/TaruiX-${{ matrix.artifact }}.zip" $files
+          shopt -s nullglob
+          files=("$bundle"/dmg/*.dmg "$bundle"/deb/*.deb "$bundle"/rpm/*.rpm "$bundle"/appimage/*.AppImage)
+          test "${#files[@]}" -gt 0
+          zip -q -j "bundles/TaruiX-${{ matrix.artifact }}.zip" "${files[@]}"
 
       - name: Archive bundles
         if: runner.os == 'Windows'
@@ -176,7 +203,7 @@ jobs:
           $bundle = "tauri/target/${{ matrix.target }}/release/bundle"
           New-Item -ItemType Directory -Force bundles | Out-Null
           $files = Get-ChildItem $bundle -Recurse -File |
-            Where-Object { $_.Name -like '*.msi' -or $_.Name -like '*_setup.exe' }
+            Where-Object { $_.Name -like '*.msi' -or $_.Name -match '[-_]setup\.exe$' }
           if (-not $files) { throw "no installer bundles found under $bundle" }
           Compress-Archive -Path $files.FullName -DestinationPath "bundles/TaruiX-${{ matrix.artifact }}.zip"
 

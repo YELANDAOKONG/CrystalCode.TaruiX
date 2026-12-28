@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "resources": [],
+    "linux": {
+      "appimage": {
+        "files": {
+          "/usr/share/crystalcode-tauri/dotnet": "resources/dotnet",
+          "/usr/share/crystalcode-tauri/backend": "resources/backend"
+        }
+      }
+    }
+  }
+}

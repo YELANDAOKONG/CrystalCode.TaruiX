@@ -35,6 +35,14 @@ pub fn locate_runtime_root() -> Result<PathBuf, String> {
             .join(rid),
     ];
 
+    // AppImage keeps the SDK outside linuxdeploy's recursive usr/lib scan.
+    #[cfg(target_os = "linux")]
+    candidates.push(
+        executable_dir
+            .join("../share/crystalcode-tauri/dotnet")
+            .join(rid),
+    );
+
     if let Some(contents_dir) = executable_dir.parent() {
         candidates.push(contents_dir.join("Resources").join("dotnet").join(rid));
     }
