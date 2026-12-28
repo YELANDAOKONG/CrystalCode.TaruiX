@@ -42,6 +42,7 @@ export const en = {
   'launch.inherit': 'Inherit default',
   'desktop.new': 'New session',
   'desktop.projects': 'Recent projects',
+  'desktop.space': 'Default space',
   'desktop.all': 'All projects',
   'desktop.sessions': 'Recent sessions',
   'desktop.workspaces': 'Workspaces',

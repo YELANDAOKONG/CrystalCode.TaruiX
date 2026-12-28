@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, shallowRef } from 'vue'
 import { refDebounced } from '@vueuse/core'
 import { invoke } from '@tauri-apps/api/core'
-import { ChevronDown, Ellipsis, Folder, FolderOpen, FolderPlus, Globe, Layers, LockKeyhole, Plus, RefreshCw, Settings2, X } from '@lucide/vue'
+import { ChevronDown, Ellipsis, Folder, FolderOpen, FolderPlus, Globe, House, Layers, LockKeyhole, Plus, RefreshCw, Settings2, X } from '@lucide/vue'
 import LaunchOptions from './LaunchOptions.vue'
 import LanguageMenu from '@/components/common/LanguageMenu.vue'
 import LogoMark from '@/components/common/LogoMark.vue'
@@ -23,7 +23,8 @@ import { server } from '@/app/server'
 import { t } from '@/i18n'
 
 const picking = ref(false)
-const { recent, closing } = server
+const { recent: allProjects, closing } = server
+const recent = computed(() => allProjects.value.filter(path => path !== space.value))
 
 const overrides = ref<SessionLaunchOptions>({})
 
@@ -49,7 +50,8 @@ function folderName(path: string) {
 
 const projects = usePage(recent, projectPageSize)
 const project = ref('')
-const { history, counts, total, filter, category, loading, refresh, loadPage } = useHistory(project)
+const { space, history, counts, total, filter, category, loading, refresh, loadPage } = useHistory(project)
+const projectName = computed(() => project.value && project.value === space.value ? t('desktop.space') : folderName(project.value))
 const showLoading = refDebounced(loading, 180)
 const moving = ref('')
 const busy = computed(() => server.phase.value === 'connecting' || closing.value || picking.value || !!moving.value)
@@ -107,10 +109,10 @@ function date(iso: string | null) {
 <template>
   <div class="workspace-page flex h-dvh flex-col overflow-hidden">
     <header class="flex shrink-0 items-center gap-1 px-5 py-3">
-      <LogoMark v-if="recent.length" class="mr-1 size-5!" />
-      <span v-if="recent.length" class="mr-auto text-sm font-semibold">{{ t('app.name') }}</span>
+      <LogoMark v-if="allProjects.length" class="mr-1 size-5!" />
+      <span v-if="allProjects.length" class="mr-auto text-sm font-semibold">{{ t('app.name') }}</span>
       <div v-else class="mr-auto" />
-      <Button v-if="!recent.length" size="icon" variant="ghost" :disabled="loading || busy"
+      <Button v-if="!allProjects.length" size="icon" variant="ghost" :disabled="loading || busy"
         :title="t('desktop.refresh')" :aria-label="t('desktop.refresh')" @click="refresh">
         <Spinner v-if="loading && showLoading" /><RefreshCw v-else />
       </Button>
@@ -137,8 +139,8 @@ function date(iso: string | null) {
     </header>
 
     <main class="mx-auto min-h-0 w-full flex-1 px-4 sm:px-6"
-      :class="recent.length ? 'flex max-w-[66rem] flex-col pt-[clamp(0rem,5dvh,3rem)] pb-3' : 'grid place-items-center overflow-y-auto pb-[10vh]'">
-      <div v-if="!recent.length" class="flex flex-col items-center text-center">
+      :class="allProjects.length ? 'flex max-w-[66rem] flex-col pt-[clamp(0rem,5dvh,3rem)] pb-3' : 'grid place-items-center overflow-y-auto pb-[10vh]'">
+      <div v-if="!allProjects.length" class="flex flex-col items-center text-center">
         <div class="mark relative mb-5 grid size-24 place-items-center" aria-hidden="true">
           <LogoMark crystal class="size-20!" />
         </div>
@@ -148,6 +150,9 @@ function date(iso: string | null) {
           <Spinner v-if="busy" />
           <FolderOpen v-else class="size-[18px]" />
           {{ server.phase.value === 'connecting' ? t('desktop.opening') : t('desktop.open') }}
+        </Button>
+        <Button v-if="space" variant="ghost" class="mt-2" :disabled="busy" @click="openSession(space)">
+          <House />{{ t('desktop.space') }}
         </Button>
       </div>
       <div v-else class="grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-7 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -160,6 +165,10 @@ function date(iso: string | null) {
           </div>
           <Button variant="ghost" :aria-pressed="!project" class="mb-1 w-full justify-start" :class="{ 'bg-accent': !project }" @click="selectProject('')">
             <Layers />{{ t('desktop.all') }}
+          </Button>
+          <Button v-if="space" variant="ghost" :aria-pressed="project === space" :title="space"
+            class="mb-1 w-full justify-start" :class="{ 'bg-accent': project === space }" @click="selectProject(space)">
+            <House />{{ t('desktop.space') }}
           </Button>
           <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 pb-4" data-projects-scroll>
             <div v-for="path in projects.visible.value" :key="path" class="group mb-1 flex items-center gap-1 rounded-md hover:bg-accent/60" :class="{ 'bg-accent': project === path }">
@@ -180,7 +189,7 @@ function date(iso: string | null) {
 
         <div class="flex min-h-0 min-w-0 flex-col">
           <div class="mb-3 shrink-0 flex items-center justify-between gap-3">
-            <h1 class="truncate text-xl font-semibold tracking-tight" :title="project">{{ project ? folderName(project) : t('desktop.sessions') }}</h1>
+            <h1 class="truncate text-xl font-semibold tracking-tight" :title="project">{{ project ? projectName : t('desktop.sessions') }}</h1>
             <LaunchOptions v-model="overrides" class="ml-auto" :disabled="busy" />
             <Button :disabled="busy" @click="project ? openSession(project) : chooseFolder()">
               <Spinner v-if="busy" />
@@ -192,10 +201,11 @@ function date(iso: string | null) {
           <div class="flex shrink-0 gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
-                <Button variant="outline" class="max-w-[42%] lg:hidden"><Folder /><span class="truncate">{{ project ? folderName(project) : t('desktop.all') }}</span><ChevronDown /></Button>
+                <Button variant="outline" class="max-w-[42%] lg:hidden"><Folder /><span class="truncate">{{ project ? projectName : t('desktop.all') }}</span><ChevronDown /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" class="max-h-[min(60dvh,var(--reka-dropdown-menu-content-available-height))] max-w-[90vw] overflow-y-auto">
                 <DropdownMenuItem @select="selectProject('')"><Layers />{{ t('desktop.all') }}</DropdownMenuItem>
+                <DropdownMenuItem v-if="space" :title="space" @select="selectProject(space)"><House />{{ t('desktop.space') }}</DropdownMenuItem>
                 <DropdownMenuItem v-for="path in projects.visible.value" :key="path" :title="path" @select="selectProject(path)">
                   <Folder />{{ folderName(path) }}
                 </DropdownMenuItem>
@@ -203,7 +213,7 @@ function date(iso: string | null) {
                   <ChevronDown />{{ t('desktop.moreProjects', { count: projects.remaining.value }) }}
                 </DropdownMenuItem>
                 <DropdownMenuItem :disabled="busy" @select="chooseFolder"><FolderPlus />{{ t('desktop.open') }}</DropdownMenuItem>
-                <DropdownMenuItem v-if="project" @select="forget(project)"><X />{{ t('desktop.forget') }}</DropdownMenuItem>
+                <DropdownMenuItem v-if="project && project !== space" @select="forget(project)"><X />{{ t('desktop.forget') }}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <SessionSearch v-model="filter" />
@@ -220,7 +230,7 @@ function date(iso: string | null) {
             <section v-for="{ path, rows } in sections" :key="path" class="mt-4 first:mt-0">
               <div class="mb-1 flex items-center gap-2 px-2 text-[13px]">
                 <FolderOpen class="text-muted-foreground size-4 shrink-0" />
-                <h2 v-if="!project" class="max-w-[48%] truncate font-medium">{{ folderName(path) }}</h2>
+                <h2 v-if="!project" class="max-w-[48%] truncate font-medium">{{ path === space ? t('desktop.space') : folderName(path) }}</h2>
                 <span dir="ltr" class="text-muted-foreground min-w-0 flex-1 truncate text-xs" :title="path">{{ path }}</span>
                 <Button v-if="!project" variant="ghost" class="h-7 text-xs" :disabled="busy" @click="openSession(path)">
                   <Plus />{{ t('desktop.new') }}

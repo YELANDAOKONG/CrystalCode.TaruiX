@@ -52,6 +52,7 @@ export interface HistoryItem {
 
 type Counts = Record<SessionCategory | 'any', number>
 interface HistoryPage {
+  space: string
   rows: HistoryItem[]
   projects: string[]
   counts: Counts
@@ -59,6 +60,7 @@ interface HistoryPage {
 }
 
 export function useHistory(workspace: Readonly<Ref<string>>, local = false) {
+  const space = ref('')
   const history = shallowRef<HistoryItem[]>([])
   const counts = ref<Counts>({ any: 0, interactive: 0, automation: 0, archived: 0 })
   const total = ref(0)
@@ -94,7 +96,10 @@ export function useHistory(workspace: Readonly<Ref<string>>, local = false) {
         category: category.value, offset, limit: sessionPageSize.value,
       }, AbortSignal.timeout(30_000))
       if (ticket !== request) return
-      if (!local && !offset) server.seedRecent(page.projects)
+      if (!local && !offset) {
+        space.value = page.space
+        server.seedRecent(page.projects)
+      }
       counts.value = page.counts
       total.value = page.total
       if (offset) {
@@ -125,5 +130,5 @@ export function useHistory(workspace: Readonly<Ref<string>>, local = false) {
     }
   })
 
-  return { history, counts, total, filter, category, loading, refresh, loadPage }
+  return { space, history, counts, total, filter, category, loading, refresh, loadPage }
 }

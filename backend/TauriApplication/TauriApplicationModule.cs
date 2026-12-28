@@ -182,8 +182,10 @@ public sealed class TauriApplicationModule : IBridgeModule, IAsyncDisposable
             var requested = size.GetInt32();
             var limit = requested == -1 ? history.Count : Math.Clamp(requested, 1, 500);
             var offset = body.TryGetProperty("offset", out var skip) ? Math.Max(0, skip.GetInt32()) : 0;
+            var space = OperatorSpace.Resolve(CrystalHome.Resolve(_storage.Home));
             var hidden = body.TryGetProperty("hidden", out var paths)
                 ? paths.Deserialize<HashSet<string>>() ?? [] : new HashSet<string>();
+            hidden.Remove(space);
             var query = body.TryGetProperty("query", out var search) ? search.GetString()?.Trim() : null;
             var category = body.TryGetProperty("category", out var group) ? SessionSummary.ParseCategory(group.GetString()) : null;
             var projects = new HashSet<string>();
@@ -208,7 +210,7 @@ public sealed class TauriApplicationModule : IBridgeModule, IAsyncDisposable
                 total++;
             }
 
-            return Element(new { projects = projects.ToArray(), counts, total, rows });
+            return Element(new { space, projects = projects.ToArray(), counts, total, rows });
         }, token);
     }
 
@@ -237,7 +239,12 @@ public sealed class TauriApplicationModule : IBridgeModule, IAsyncDisposable
     private async ValueTask<JsonElement> OpenAsync(JsonElement body, CancellationToken token)
     {
         var workspace = body.GetProperty("workspace").GetString();
-        if (string.IsNullOrWhiteSpace(workspace) || !Path.IsPathFullyQualified(workspace) || !Directory.Exists(workspace))
+        var home = CrystalHome.Resolve(_storage.Home);
+        if (workspace == OperatorSpace.Resolve(home))
+        {
+            workspace = OperatorSpace.EnsureCreated(home);
+        }
+        else if (string.IsNullOrWhiteSpace(workspace) || !Path.IsPathFullyQualified(workspace) || !Directory.Exists(workspace))
         {
             throw new ArgumentException("workspace must be an existing absolute directory.");
         }

@@ -43,6 +43,7 @@ export const ja: Record<MessageKey, string> = {
   'launch.inherit': '既定値を使用',
   'desktop.new': '新しいセッション',
   'desktop.projects': '最近のプロジェクト',
+  'desktop.space': 'デフォルトスペース',
   'desktop.all': 'すべてのプロジェクト',
   'desktop.sessions': '最近のセッション',
   'desktop.workspaces': 'ワークスペース',

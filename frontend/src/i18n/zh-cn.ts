@@ -43,6 +43,7 @@ export const zhCn: Record<MessageKey, string> = {
   'launch.inherit': '继承默认值',
   'desktop.new': '新建会话',
   'desktop.projects': '最近项目',
+  'desktop.space': '默认空间',
   'desktop.all': '所有项目',
   'desktop.sessions': '最近会话',
   'desktop.workspaces': '工作区',

@@ -43,6 +43,7 @@ export const zhTw: Record<MessageKey, string> = {
   'launch.inherit': '沿用預設值',
   'desktop.new': '新增工作階段',
   'desktop.projects': '最近的專案',
+  'desktop.space': '預設空間',
   'desktop.all': '所有專案',
   'desktop.sessions': '最近的工作階段',
   'desktop.workspaces': '工作區',
