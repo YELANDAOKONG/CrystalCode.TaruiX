@@ -151,7 +151,7 @@ function date(iso: string | null) {
           <FolderOpen v-else class="size-[18px]" />
           {{ server.phase.value === 'connecting' ? t('desktop.opening') : t('desktop.open') }}
         </Button>
-        <Button v-if="space" variant="ghost" class="mt-2" :disabled="busy" @click="openSession(space)">
+        <Button variant="ghost" class="mt-2" :disabled="busy || !space" @click="openSession(space)">
           <House />{{ t('desktop.space') }}
         </Button>
       </div>
@@ -166,8 +166,8 @@ function date(iso: string | null) {
           <Button variant="ghost" :aria-pressed="!project" class="mb-1 w-full justify-start" :class="{ 'bg-accent': !project }" @click="selectProject('')">
             <Layers />{{ t('desktop.all') }}
           </Button>
-          <Button v-if="space" variant="ghost" :aria-pressed="project === space" :title="space"
-            class="mb-1 w-full justify-start" :class="{ 'bg-accent': project === space }" @click="selectProject(space)">
+          <Button variant="ghost" :disabled="!space" :aria-pressed="!!space && project === space" :title="space"
+            class="mb-1 w-full justify-start disabled:opacity-100" :class="{ 'bg-accent': space && project === space }" @click="selectProject(space)">
             <House />{{ t('desktop.space') }}
           </Button>
           <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 pb-4" data-projects-scroll>
@@ -205,7 +205,7 @@ function date(iso: string | null) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" class="max-h-[min(60dvh,var(--reka-dropdown-menu-content-available-height))] max-w-[90vw] overflow-y-auto">
                 <DropdownMenuItem @select="selectProject('')"><Layers />{{ t('desktop.all') }}</DropdownMenuItem>
-                <DropdownMenuItem v-if="space" :title="space" @select="selectProject(space)"><House />{{ t('desktop.space') }}</DropdownMenuItem>
+                <DropdownMenuItem :disabled="!space" :title="space" @select="selectProject(space)"><House />{{ t('desktop.space') }}</DropdownMenuItem>
                 <DropdownMenuItem v-for="path in projects.visible.value" :key="path" :title="path" @select="selectProject(path)">
                   <Folder />{{ folderName(path) }}
                 </DropdownMenuItem>
