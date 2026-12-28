@@ -103,15 +103,47 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
     private SessionRunner Runner => Current is { State: ServerState.Ready, Runner: { } runner }
         ? runner : throw new InvalidOperationException("The session is not ready.");
 
-    private static SessionLaunchOptions ReadOptions(JsonElement body) =>
-        body.ValueKind == JsonValueKind.Object && body.TryGetProperty("options", out var options)
-            && options.ValueKind == JsonValueKind.Object
-            ? options.Deserialize<SessionLaunchOptions>(Json) ?? new SessionLaunchOptions()
-            : new SessionLaunchOptions();
+    // Trust storage selection only from the native host, including for batched requests.
+    private readonly SessionLaunchOptions _storage = new();
+
+    public TaruiApplicationModule(params string[] arguments)
+    {
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            var pair = arguments[i].Split('=', 2);
+            if (pair[0] is not ("--home" or "--session-storage" or "--search-all-session-storages")) continue;
+            var value = pair.Length == 2 ? pair[1] : arguments.ElementAtOrDefault(++i);
+            _storage = pair[0] switch
+            {
+                "--home" => _storage with { Home = value },
+                "--session-storage" => _storage with { SessionStorage = value },
+                _ => _storage with { SearchAllSessionStorages = value }
+            };
+        }
+    }
+
+    private SessionLaunchOptions ReadOptions(JsonElement body)
+    {
+        if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty("options", out var options)
+            || options.ValueKind != JsonValueKind.Object) return _storage;
+
+        var launch = options.Deserialize<SessionLaunchOptions>(Json) ?? new SessionLaunchOptions();
+        if (launch.Home != null || launch.SessionStorage != null || launch.SearchAllSessionStorages != null)
+        {
+            throw new ArgumentException("Home and session storage are process-only options.");
+        }
+
+        return launch with
+        {
+            Home = _storage.Home,
+            SessionStorage = _storage.SessionStorage,
+            SearchAllSessionStorages = _storage.SearchAllSessionStorages
+        };
+    }
 
     // Home only reads saved metadata. Opening a session (and any trust prompt)
     // is deferred until the operator chooses a workspace or conversation.
-    private static async ValueTask<JsonElement> HistoryAsync(JsonElement body, CancellationToken token)
+    private async ValueTask<JsonElement> HistoryAsync(JsonElement body, CancellationToken token)
     {
         return await Task.Run(() =>
         {
@@ -180,7 +212,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
         }, token);
     }
 
-    private static async ValueTask<JsonElement> MoveHistoryAsync(JsonElement body, CancellationToken token)
+    private async ValueTask<JsonElement> MoveHistoryAsync(JsonElement body, CancellationToken token)
     {
         var id = body.GetProperty("id").GetString() ?? throw new ArgumentException("id is required.");
         var value = body.GetProperty("category");

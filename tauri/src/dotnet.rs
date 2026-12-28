@@ -71,7 +71,8 @@ type HostfxrInitialize =
     unsafe extern "C" fn(*const HostChar, *const c_void, *mut HostfxrHandle) -> i32;
 type HostfxrGetRuntimeDelegate = unsafe extern "C" fn(HostfxrHandle, i32, *mut *mut c_void) -> i32;
 type HostfxrClose = unsafe extern "C" fn(HostfxrHandle) -> i32;
-type ManagedBridgeInitialize = unsafe extern "C" fn(i32, usize, *mut c_void) -> i32;
+type ManagedBridgeInitialize =
+    unsafe extern "C" fn(i32, usize, *mut c_void, *const u8, usize) -> i32;
 type ManagedBridgeDispatch = unsafe extern "C" fn(*const u8, i32) -> i32;
 type ManagedBridgeShutdown = unsafe extern "C" fn() -> i32;
 type LoadAssembly = unsafe extern "system" fn(
@@ -160,7 +161,11 @@ pub struct RuntimeHost {
 }
 
 impl RuntimeHost {
-    pub fn start(runtime_root: &Path, runtime_config: &Path) -> Result<Self, String> {
+    pub fn start(
+        runtime_root: &Path,
+        runtime_config: &Path,
+        args: &[String],
+    ) -> Result<Self, String> {
         let hostfxr_path = find_hostfxr(runtime_root, runtime_config)?;
         let library = DynamicLibrary(unsafe { platform::open(&hostfxr_path)? });
 
@@ -251,11 +256,14 @@ impl RuntimeHost {
             codec,
         });
         let context_pointer = Arc::as_ptr(&callback_context) as *mut c_void;
+        let arguments = serde_json::to_vec(args).map_err(|error| error.to_string())?;
         let status = unsafe {
             initialize(
                 codec.managed_id(),
                 bridge_callback as *const () as usize,
                 context_pointer,
+                arguments.as_ptr(),
+                arguments.len(),
             )
         };
         if status != 0 {
@@ -521,7 +529,14 @@ mod tests {
             .join(env!("TAURI_DOTNET_RID"));
         let runtime_config = runtime_root.join("RuntimeHost.runtimeconfig.json");
 
-        let runtime_host = RuntimeHost::start(&runtime_root, &runtime_config)
+        let home = std::env::temp_dir().join(format!("crystal-history-{}", std::process::id()));
+        std::fs::create_dir(&home).unwrap();
+        let args = [
+            "--home".into(),
+            home.to_string_lossy().into_owned(),
+            "--session-storage=json".into(),
+        ];
+        let runtime_host = RuntimeHost::start(&runtime_root, &runtime_config, &args)
             .expect("failed to initialize CLR and load the configured bridge host");
         let request = |method: &str, params: Value| {
             runtime_host
@@ -545,23 +560,26 @@ mod tests {
                 .contains("workspace")
         );
 
-        let home = std::env::temp_dir().join(format!("crystal-history-{}", std::process::id()));
-        std::fs::create_dir(&home).unwrap();
-        let history = request(
-            "crystal.history",
-            serde_json::json!({
-                "options": { "home": home, "sessionStorage": "json" }
-            }),
-        );
+        let history = request("crystal.history", serde_json::json!({}));
         assert_eq!(history["result"], serde_json::json!([]), "{history}");
         assert!(!home.join("config.json").exists());
-        let invalid_store = request(
-            "crystal.history",
-            serde_json::json!({
-                "options": { "home": home, "sessionStorage": "invalid" }
-            }),
-        );
-        assert_eq!(invalid_store["error"]["code"], "backend_error");
+        for field in ["home", "sessionStorage", "searchAllSessionStorages"] {
+            for method in ["crystal.history", "crystal.open"] {
+                let denied = request(
+                    method,
+                    serde_json::json!({
+                        "workspace": home, "options": { (field): "other" }
+                    }),
+                );
+                assert!(
+                    denied["error"]["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("process-only"),
+                    "{denied}"
+                );
+            }
+        }
         std::fs::remove_dir_all(home).unwrap();
 
         let closed = request("crystal.close", serde_json::json!({}));

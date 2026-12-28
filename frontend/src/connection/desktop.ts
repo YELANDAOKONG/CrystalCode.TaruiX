@@ -44,10 +44,14 @@ export async function callBridge<T>(method: string, params: object = {}, signal?
   onEvent?: (value: unknown) => void): Promise<T> {
   if (method === 'crystal.open') {
     const session = (params as { options?: SessionLaunchOptions }).options
-    params = { ...params, options: mergeLaunch(await processOptions(), session) }
+    const options = mergeLaunch(await processOptions(), session)
+    // The managed host applies these independently from trusted process arguments.
+    delete options.home
+    delete options.sessionStorage
+    delete options.searchAllSessionStorages
+    params = { ...params, options }
   } else if (method === 'crystal.history' || method === 'crystal.history.move') {
-    const { home, sessionStorage, searchAllSessionStorages } = await processOptions()
-    params = { ...params, options: { home, sessionStorage, searchAllSessionStorages } }
+    await processOptions() // Validate startup flags before accessing history.
   }
   await subscribe()
   signal?.throwIfAborted()

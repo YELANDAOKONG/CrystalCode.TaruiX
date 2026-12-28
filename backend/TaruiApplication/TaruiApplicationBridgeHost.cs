@@ -16,7 +16,7 @@ public static class TaruiApplicationBridgeHost
     private static BridgeRouter? _router;
 
     [UnmanagedCallersOnly(EntryPoint = "BridgeInitialize", CallConvs = [typeof(CallConvCdecl)])]
-    public static unsafe int Initialize(int codecKind, nint sendToHost, nint context)
+    public static unsafe int Initialize(int codecKind, nint sendToHost, nint context, byte* args, nuint length)
     {
         if (sendToHost == 0 || !Enum.IsDefined((BridgeCodecKind)codecKind))
         {
@@ -33,7 +33,16 @@ public static class TaruiApplicationBridgeHost
             _sendToHost = sendToHost;
             _context = context;
             var codec = BridgeCodecFactory.Create((BridgeCodecKind)codecKind);
-            _module = new TaruiApplicationModule();
+            if (args == null || length > int.MaxValue) return -1;
+            try
+            {
+                var arguments = System.Text.Json.JsonSerializer.Deserialize<string[]>(new ReadOnlySpan<byte>(args, (int)length));
+                _module = new TaruiApplicationModule(arguments ?? []);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return -1;
+            }
             var router = new BridgeRouter();
             _module.Register(router);
             _codec = codec;
