@@ -62,7 +62,7 @@ The Rust-to-.NET bridge codec and managed native host entrypoints are selected i
 
 ## Current backend and development workflow
 
-The backend project is `backend/TaruiApplication/TaruiApplication.csproj`. It owns the native Bridge adapter and the Crystal Code routes. The module reuses Crystal Code Server's session runner, interaction broker, snapshots, and event history in the embedded CLR. The desktop host owns session shutdown. Business requests use a fixed table of managed handlers from Crystal Code Server. Their ASP.NET Core request and response objects are local memory buffers. Session events flow directly from the session event hub into Bridge streams.
+The backend project is `backend/TauriApplication/TauriApplication.csproj`. It owns the native Bridge adapter and the Crystal Code routes. The module reuses Crystal Code Server's session runner, interaction broker, snapshots, and event history in the embedded CLR. The desktop host owns session shutdown. Business requests use a fixed table of managed handlers from Crystal Code Server. Their ASP.NET Core request and response objects are local memory buffers. Session events flow directly from the session event hub into Bridge streams.
 
 Common commands:
 
@@ -79,7 +79,7 @@ Common commands:
 
 ## Demonstration acceptance criteria
 
-1. On application startup, the Tauri host loads CLR and the `TaruiApplication` bridge host in-process.
+1. On application startup, the Tauri host loads CLR and the `TauriApplication` bridge host in-process.
 2. A Bridge frame sent from the frontend reaches the managed `BridgeRouter` and returns through the Tauri event channel.
 3. JSON or MessagePack can be selected for the Rust-to-.NET bridge; the template defaults to JSON.
 4. The managed backend can open a workspace, handle trust prompts, stream session events, and close the session through the in-process Bridge.

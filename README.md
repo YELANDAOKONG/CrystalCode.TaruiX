@@ -1,12 +1,12 @@
 # Tauri + Vue + TypeScript + .NET
 
-A desktop application template that combines a Vue/TypeScript WebView with a Rust Tauri host. The host starts a bundled .NET CLR in the same process and loads the `TaruiApplication` managed assembly. Java/JVM hosting is deferred.
+A desktop application template that combines a Vue/TypeScript WebView with a Rust Tauri host. The host starts a bundled .NET CLR in the same process and loads the `TauriApplication` managed assembly. Java/JVM hosting is deferred.
 
 ## Current status
 
-- The backend project is `TaruiApplication` in `backend/TaruiApplication`.
-- At startup, the Rust host uses `hostfxr` to initialize CLR and load the TaruiApplication bridge entry points.
-- TaruiApplication registers Crystal Code session requests and an event stream through the in-process Bridge.
+- The backend project is `TauriApplication` in `backend/TauriApplication`.
+- At startup, the Rust host uses `hostfxr` to initialize CLR and load the TauriApplication bridge entry points.
+- TauriApplication registers Crystal Code session requests and an event stream through the in-process Bridge.
 - Desktop startup opens the local workspace picker. The More menu offers a remote server connection. The browser client retains its existing connection form.
 - Android and iOS are not currently supported by this repository's .NET host/build scripts.
 
@@ -16,7 +16,7 @@ Install the tools required by Tauri and this repository:
 
 - Node.js and pnpm
 - Rust and the target platform's Tauri prerequisites
-- .NET 11 SDK, because `backend/TaruiApplication/TaruiApplication.csproj` targets `net11.0`
+- .NET 11 SDK, because `backend/TauriApplication/TauriApplication.csproj` targets `net11.0`
 
 The first Tauri build also needs network access to download the configured .NET package using Microsoft's official installer script.
 
@@ -48,7 +48,7 @@ pnpm backend:build
 The repository has two .NET solutions:
 
 ```text
-package.sln        # application/backend projects, currently TaruiApplication
+package.sln        # application/backend projects, currently TauriApplication
 bridge.sln         # standalone Bridge framework project
 ```
 
@@ -65,7 +65,7 @@ The desktop adapter requires the shared ASP.NET Core assemblies included in the 
 
 ### Crystal Code desktop routes
 
-`TaruiApplication` hosts one Crystal Code `ServerSession` per desktop host. The session uses the local Crystal home and provider configuration. Its Bridge adapter runs entirely in process and opens no listening socket.
+`TauriApplication` hosts one Crystal Code `ServerSession` per desktop host. The session uses the local Crystal home and provider configuration. Its Bridge adapter runs entirely in process and opens no listening socket.
 
 Send frames with the Tauri command `bridge_send` and read replies on `dotnet-bridge-frame`. Give each active call a unique string `id`. For example, open a workspace with a request frame like this.
 
@@ -159,7 +159,7 @@ Edit `tauri/dotnet-runtime.json` to choose the exact version and one package:
 }
 ```
 
-Use `sdk` or `aspnetcore` for TaruiApplication. Crystal Code Server uses the Microsoft.AspNetCore.App shared framework for its in-memory handlers. The `runtime` package is available for hosts that only need Microsoft.NETCore.App. The selection controls which official .NET files are bundled; CLR is still initialized through the Rust `hostfxr` host. When `package` is `sdk`, `version` must be an SDK version such as `11.0.101`; for `runtime` or `aspnetcore` it is a runtime version such as `11.0.1`. Backend projects are published framework-dependent, not self-contained.
+Use `sdk` or `aspnetcore` for TauriApplication. Crystal Code Server uses the Microsoft.AspNetCore.App shared framework for its in-memory handlers. The `runtime` package is available for hosts that only need Microsoft.NETCore.App. The selection controls which official .NET files are bundled; CLR is still initialized through the Rust `hostfxr` host. When `package` is `sdk`, `version` must be an SDK version such as `11.0.101`; for `runtime` or `aspnetcore` it is a runtime version such as `11.0.1`. Backend projects are published framework-dependent, not self-contained.
 
 The wire codec is selected in `tauri/dotnet-bridge.json`:
 
@@ -167,9 +167,9 @@ The wire codec is selected in `tauri/dotnet-bridge.json`:
 {
   "codec": "json",
   "host": {
-    "project": "TaruiApplication",
-    "assembly": "TaruiApplication",
-    "type": "TaruiApplication.TaruiApplicationBridgeHost",
+    "project": "TauriApplication",
+    "assembly": "TauriApplication",
+    "type": "TauriApplication.TauriApplicationBridgeHost",
     "methods": {
       "initialize": "Initialize",
       "dispatch": "Dispatch",

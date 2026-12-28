@@ -4,12 +4,12 @@ using System.Runtime.InteropServices;
 using Bridge;
 using Bridge.Codecs;
 
-namespace TaruiApplication;
+namespace TauriApplication;
 
-public static class TaruiApplicationBridgeHost
+public static class TauriApplicationBridgeHost
 {
     private static readonly object Gate = new();
-    private static TaruiApplicationModule? _module;
+    private static TauriApplicationModule? _module;
     private static IBridgeCodec? _codec;
     private static nint _sendToHost;
     private static nint _context;
@@ -37,7 +37,7 @@ public static class TaruiApplicationBridgeHost
             try
             {
                 var arguments = System.Text.Json.JsonSerializer.Deserialize<string[]>(new ReadOnlySpan<byte>(args, (int)length));
-                _module = new TaruiApplicationModule(arguments ?? []);
+                _module = new TauriApplicationModule(arguments ?? []);
             }
             catch (System.Text.Json.JsonException)
             {
@@ -78,7 +78,7 @@ public static class TaruiApplicationBridgeHost
     [UnmanagedCallersOnly(EntryPoint = "BridgeShutdown", CallConvs = [typeof(CallConvCdecl)])]
     public static int Shutdown()
     {
-        TaruiApplicationModule? module;
+        TauriApplicationModule? module;
         lock (Gate)
         {
             module = _module;

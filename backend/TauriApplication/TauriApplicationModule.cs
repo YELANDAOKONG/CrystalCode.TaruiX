@@ -17,9 +17,9 @@ using CrystalCode.Searching.Providers;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace TaruiApplication;
+namespace TauriApplication;
 
-public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
+public sealed class TauriApplicationModule : IBridgeModule, IAsyncDisposable
 {
     private const string Client = CrystalOperations.Client;
 
@@ -106,7 +106,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
     // Trust storage selection only from the native host, including for batched requests.
     private readonly SessionLaunchOptions _storage = new();
 
-    public TaruiApplicationModule(params string[] arguments)
+    public TauriApplicationModule(params string[] arguments)
     {
         for (var i = 0; i < arguments.Length; i++)
         {
@@ -262,7 +262,7 @@ public sealed class TaruiApplicationModule : IBridgeModule, IAsyncDisposable
             WriteDiscovery = false
         };
         var runtime = new ServerRuntime(TextWriter.Null, Console.Error, PluginRegistry.CreateBuiltIn(),
-            BuildIdentityReader.Read(typeof(TaruiApplicationModule).Assembly, Environment.Version.ToString()));
+            BuildIdentityReader.Read(typeof(TauriApplicationModule).Assembly, Environment.Version.ToString()));
 
         await _lifecycle.WaitAsync(token);
         try

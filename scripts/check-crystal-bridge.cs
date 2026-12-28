@@ -1,5 +1,5 @@
 #:property PublishAot=false
-#:project ../backend/TaruiApplication/TaruiApplication.csproj
+#:project ../backend/TauriApplication/TauriApplication.csproj
 
 using System.Text.Json;
 using Bridge;
@@ -9,7 +9,7 @@ using CrystalCode.Engine.Launch;
 using CrystalCode.Engine.Plugins;
 using CrystalCode.Server.Endpoints;
 using CrystalCode.Server.Wire;
-using TaruiApplication;
+using TauriApplication;
 
 var root = Directory.CreateTempSubdirectory("crystal-bridge-");
 var workspace = root.CreateSubdirectory("workspace").FullName;
@@ -17,7 +17,7 @@ Environment.SetEnvironmentVariable(CrystalHome.EnvironmentVariableName, root.Cre
 Environment.SetEnvironmentVariable("DEEPSEEK_API_KEY", "local-test-only");
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 var router = new BridgeRouter();
-var module = new TaruiApplicationModule();
+var module = new TauriApplicationModule();
 module.Register(router);
 
 var exercised = new HashSet<string> { "crystal.events" };

@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Primitives;
 
-namespace TaruiApplication;
+namespace TauriApplication;
 
 /// <summary>
 /// Reuses Crystal Code's request delegates as ordinary in-process functions.
@@ -214,7 +214,7 @@ internal sealed class CrystalOperations : IEndpointRouteBuilder
             routes["GET /health"] = "crystal.status";
             routes["POST /recall"] = "crystal.recall";
             info["bridgeRoutes"] = JsonSerializer.SerializeToNode(routes);
-            info["operations"] = JsonSerializer.SerializeToNode(Methods.Keys.Concat(TaruiApplicationModule.NativeMethods));
+            info["operations"] = JsonSerializer.SerializeToNode(Methods.Keys.Concat(TauriApplicationModule.NativeMethods));
             return JsonSerializer.SerializeToElement(info);
         }
 

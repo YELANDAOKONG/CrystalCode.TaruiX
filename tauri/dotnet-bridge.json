@@ -1,9 +1,9 @@
 {
   "codec": "messagepack",
   "host": {
-    "project": "TaruiApplication",
-    "assembly": "TaruiApplication",
-    "type": "TaruiApplication.TaruiApplicationBridgeHost",
+    "project": "TauriApplication",
+    "assembly": "TauriApplication",
+    "type": "TauriApplication.TauriApplicationBridgeHost",
     "methods": {
       "initialize": "Initialize",
       "dispatch": "Dispatch",
